@@ -1,177 +1,90 @@
-# Attention Is All You Need (to Avoid Spurious Oscillations)
+# Linking State Transport to Shock Motion
 
-Research code, trained models, datasets, and numerical results for the accompanying
-paper. The method learns a **CFL-conditioned attention flux** for conservative,
-large-time-step shock capturing.
+**How do surrounding states reach a shock and change its motion?**
 
-**Start here:** [Quick verification](#quick-verification) ·
-[Reported results](results/INDEX.md) ·
-[Data and trained models](https://github.com/Jinyoung-Jeong/attention-shock-capturing/releases/tag/v0.1.0) ·
-[Full reproduction guide](docs/REPRODUCIBILITY.md)
+We study rarefaction–shock interactions in the one-dimensional inviscid Burgers
+equation using a conservative learned flux. The analysis connects incoming
+states, information aggregation, and shock trajectories.
 
-The repository is named `attention-shock-capturing`; the Python package remains
-`transport_attention_fv`.
+[Research webpage](https://jinyoung-jeong.github.io/attention-shock-capturing/) | [Find reproduction code](#reproduce) | [Study-to-code map](docs/RESEARCH_OVERVIEW.md#study-to-code-map) | [Released results](results/INDEX.md)
 
-The method keeps the finite-volume flux-difference update fixed and learns one
-shared numerical flux at each cell face. Attention acts as a state-dependent
-information stencil: the local state and CFL-based transport scale determine
-which upstream candidate cells contribute to the face flux.
+![Rarefaction arrival, adjacent states, shock speed, and departure from the initial trajectory. Blue learned-flux curves are compared with black reference curves.](docs/assets/figure-02.svg)
 
-## Scope
+*A rarefaction reaches the shock, changes its adjacent states, and changes its
+speed. Figure 2 of “Linking State Transport to Shock Motion Using a Conservative
+Learned Flux”; the curves compare the learned calculation with the reference.*
 
-The released experiments cover:
+## What the study finds
 
-1. one-dimensional inviscid Burgers transport, the central mechanism test;
-2. directional two-dimensional scalar Burgers transport on a periodic Cartesian grid;
-3. the one-dimensional shallow-water system on a periodic, flat, wet bed.
+| Question | Finding and limit |
+|---|---|
+| What links transported states to shock motion? | In representative Case 9 at target Courant number 1.6, baseline shock travel is 3.56904 cells versus 3.52676 cells from the adjacent-state integral, a 1.18% consistency gap. |
+| What do attention weights reveal? | They describe selection among candidate inputs. They are not each cell's signed contribution to the flux or proof of an accurate physical response. |
+| Does the state integral explain small intervention effects? | Signs agree in 50/70 accepted comparisons with the selected-profile extraction and 46/70 with the two-affine extraction. Agreement is incomplete. |
 
-The primary models use the same four-head, CFL-conditioned design principle.
-Each face flux is shared by its adjacent cells, so conservation follows from the
-finite-volume assembly rather than from a learned penalty.
+**Scope:** a frozen model studied at specified grids and time steps. Convergence
+under refinement and general stability are not established. The conservative
+update alone does not establish accurate state transport or shock trajectories.
 
-## Repository map
+## Reproduce
 
-```text
-src/transport_attention_fv/  Model, equations, numerics, data, training, evaluation
-configs/                     Exact production and smoke configurations
-scripts/                     Data generation, training, evaluation, and diagnostics
-tests/                       Conservation and protocol regression tests
-data/samples/                One small trajectory per problem
-checkpoints/samples/         Three primary samples + frozen paper 1D checkpoint
-results/                     Machine-readable main-text and appendix results
-docs/                        Terminology, protocol, and reproducibility notes
-environment/                 Reported software and hardware environment
-```
+Choose the checkpoint and protocol before running an experiment.
 
-Manuscript files, tracked revisions, internal review material, plotting code,
-and figure-layout scripts are intentionally not part of this repository.
+| Your goal | Start here |
+|---|---|
+| Check the installation on CPU | [Install](#installation), then `python scripts/smoke_test.py` |
+| Inspect the original frozen 1D model | [Frozen-checkpoint diagnostic](docs/REPRODUCIBILITY.md#attention-and-physical-diagnostics) and [checkpoint definitions](checkpoints/README.md) |
+| Evaluate the separately trained three-seed models | [Evaluation guide](docs/REPRODUCIBILITY.md) and [release downloads](docs/RELEASE_ASSETS.md) |
+| Find CSVs and the implementation | [Result index](results/INDEX.md), [model and numerics](src/transport_attention_fv), [experiment scripts](scripts) |
 
-## Installation
+**Release coverage:** the existing `v0.1.0` release contains the earlier
+three-problem benchmark and the original frozen 1D checkpoint. Its general
+diagnostic command does **not** reproduce the complete current interaction
+study. The figure-specific replay scripts and data for the current study are
+not included in this documentation update. See the
+[study-to-code map](docs/RESEARCH_OVERVIEW.md#study-to-code-map) before comparing results.
 
-Clone the repository and enter it:
+### Installation
 
 ```bash
 git clone https://github.com/Jinyoung-Jeong/attention-shock-capturing.git
 cd attention-shock-capturing
-```
-
-Run all commands from this folder, which contains `pyproject.toml`.
-Use a separate environment; the public loader requires PyTorch
-2.14 or later for restricted tensor loading.
-
-Create and activate a virtual environment:
-
-```bash
 python -m venv .venv
 source .venv/bin/activate
-```
-
-On Windows PowerShell, replace the activation line with:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Then install the package and tests:
-
-```text
-python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
-```
-
-Alternatively, use the supplied conda environment:
-
-```bash
-conda env create -f environment/environment.yml
-conda activate transport-attention-fv
-python -m pip install -e ".[dev]"
-```
-
-For GPU runs, use a compatible PyTorch CUDA build. The reported historical
-environment and the tested public environment are listed in
-[`environment/EXPERIMENT_ENVIRONMENT.md`](environment/EXPERIMENT_ENVIRONMENT.md).
-
-## Choose your starting point
-
-| Goal | What you need | Next step |
-|---|---|---|
-| Check installation and sample predictions | Included samples; CPU is enough | Quick verification below |
-| Evaluate released models | Data and checkpoint release archives; no training | Reproduce an evaluation below |
-| Regenerate data and retrain | Production configurations and compute time | [Full reproduction guide](docs/REPRODUCIBILITY.md) |
-
-## Quick verification
-
-The smoke test loads the three sample checkpoints, performs one conservative
-update on the packaged trajectories, and checks finite outputs and conservation:
-
-```bash
 python scripts/smoke_test.py
-python -m pytest
 ```
 
-The smoke test runs on CPU and does not retrain a model.
-Successful checks report finite predictions, conservation checks, and passing
-tests. They verify installation, not full production accuracy.
+On Windows PowerShell, activate with `.\.venv\Scripts\Activate.ps1` instead.
+The package requires Python 3.10+ and PyTorch 2.14+ (below 3); use a compatible
+CUDA build for GPU runs. See the [recorded environment](environment/EXPERIMENT_ENVIRONMENT.md).
+The CPU smoke check uses included samples, requires no retraining, and checks
+finite predictions and conservation; it does not establish full-study accuracy.
 
-## Reproduce an evaluation
+## Repository map
 
-After extracting the full datasets and checkpoints described in
-[`docs/RELEASE_ASSETS.md`](docs/RELEASE_ASSETS.md), evaluate one trained seed:
+| Path | Contents |
+|---|---|
+| [`src/transport_attention_fv/`](src/transport_attention_fv) | Model, equations, finite-volume update, training and evaluation |
+| [`scripts/`](scripts) and [`configs/`](configs) | Executable experiments and production/smoke configurations |
+| [`data/samples/`](data/samples) and [`checkpoints/samples/`](checkpoints/samples) | Small verification samples and inference checkpoints |
+| [`results/`](results) | Machine-readable results from the existing release |
+| [`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md) | Evaluation, diagnostics, reference checks and retraining |
+| [`docs/RESEARCH_OVERVIEW.md`](docs/RESEARCH_OVERVIEW.md) | Current study, evidence boundaries and release coverage |
 
-```text
-python scripts/evaluate.py --config configs/production/burgers_1d.yaml --seed 2027 --device cuda:0
-```
+## Earlier benchmark and citation
 
-Results are written under
-`artifacts/production/runs/burgers_1d/seed_2027/evaluation/`.
-This command evaluates the learned model and classical baselines; it does not
-train. Use `--device cpu` if needed, but full evaluation will be slower.
+This repository was originally released for **Attention Is All You Need (to
+Avoid Spurious Oscillations)**. Its 1D Burgers, directional 2D scalar Burgers,
+and 1D shallow-water benchmarks remain available, with their original
+[overview](docs/LEGACY_OVERVIEW.md), [protocol](docs/EXPERIMENT_PROTOCOL.md),
+[results](results/INDEX.md), and [software citation metadata](CITATION.cff).
+The three-seed benchmark and the frozen-model interaction study are distinct
+protocols; their checkpoints and reported results are not interchangeable.
 
-The same interface applies to `burgers_2d.yaml` and `shallow_water_1d.yaml`.
-For other seeds, diagnostics, or retraining, see
-[`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md).
-Wall-clock timings depend on the hardware and runtime used for evaluation.
+Authors: Jinyoung Jeong, Joseph B. Choi, Xinlun Cheng, H. S. Udaykumar,
+Sanghun Choi, and Stephen S. Baek.
 
-## Reported protocol
-
-- Training seeds: 2027, 2028, and 2029.
-- Training CFL numbers: 0.4, 0.8, 1.2, and 1.6.
-- Training loss: multi-step rollouts with a curriculum from 2 to 20 updates.
-- Evaluation CFL numbers: 0.4, 0.8, 1.2, 1.6, 2.4, and 2.8.
-- Common-final-time rollout lengths: 84, 42, 28, 21, 14, and 12 updates.
-
-CFL 2.4 and 2.8 are evaluation-only stress tests outside the training range.
-The complete problem and reference-solution definitions are recorded in
-[`docs/EXPERIMENT_PROTOCOL.md`](docs/EXPERIMENT_PROTOCOL.md) and the versioned
-YAML configurations.
-
-## Public terminology
-
-The public API follows the manuscript. In particular, it uses
-`CFL-conditioned attention flux`, `transport reach`, `transport alignment`,
-`candidate cells`, `attention weights`, and `shared face flux`. Historical
-project labels are not used in public commands. See
-[`docs/TERMINOLOGY.md`](docs/TERMINOLOGY.md).
-
-## Data and checkpoints
-
-Small samples are committed for verification. Full datasets and selected
-checkpoints are kept outside normal Git history as release assets, with SHA-256
-checksums. The datasets are deterministic given the supplied configurations and
-split seeds.
-
-The sample weights include three primary models (seed 2027) and a separate
-frozen original-paper 1D model. See [checkpoints/README.md](checkpoints/README.md)
-to choose the appropriate checkpoint.
-
-## Citation and license
-
-Please cite **“Attention Is All You Need (to Avoid Spurious Oscillations)”** by
-Jinyoung Jeong, Joseph B. Choi, Xinlun Cheng, H. S. Udaykumar, Sanghun Choi,
-and Stephen S. Baek when using this work. Citation metadata are provided in
-[`CITATION.cff`](CITATION.cff); the paper link will be added when the preprint
-becomes available.
-
-The source code is released under the [MIT License](LICENSE), retaining the
-original code's copyright notice. This software license is separate from the
-publication license of the paper.
+Source code: [MIT License](LICENSE). The software license is separate from the
+publication license. Manuscripts and reviewer correspondence are not part of
+this documentation update.

@@ -1,5 +1,12 @@
 # Reproduction guide
 
+This guide describes the existing benchmark release. For the current
+state-transport and shock-motion study, first check the
+[study-to-code map](RESEARCH_OVERVIEW.md#study-to-code-map).
+The original frozen checkpoint is distinct from the three-seed primary models;
+the general diagnostic command below does not reproduce the entire current
+interaction study.
+
 Choose the path that matches your goal. Evaluating released models does not
 require data generation or training.
 

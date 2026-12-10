@@ -19,6 +19,7 @@ checkpoint_latest.pt
 *.key
 credentials*
 secrets*
+.hallmark/
 *.doc
 *.docx
 *.ppt
