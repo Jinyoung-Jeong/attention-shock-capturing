@@ -1,0 +1,96 @@
+{
+  "paired_summary": [
+    {
+      "cfl": 0.4,
+      "arm": 4,
+      "segments": 13,
+      "segment_cases": 12,
+      "integral_median_abs_discrepancy": 0.0263263835799359,
+      "speed_windows": 315,
+      "speed_cases": 12,
+      "case_median_abs_speed_residual": 0.007743313842655523
+    },
+    {
+      "cfl": 0.4,
+      "arm": 5,
+      "segments": 12,
+      "segment_cases": 12,
+      "integral_median_abs_discrepancy": 0.02168960789638597,
+      "speed_windows": 324,
+      "speed_cases": 12,
+      "case_median_abs_speed_residual": 0.007420387047465036
+    },
+    {
+      "cfl": 0.8,
+      "arm": 4,
+      "segments": 12,
+      "segment_cases": 12,
+      "integral_median_abs_discrepancy": 0.0306171193893557,
+      "speed_windows": 153,
+      "speed_cases": 12,
+      "case_median_abs_speed_residual": 0.008625830688593922
+    },
+    {
+      "cfl": 0.8,
+      "arm": 5,
+      "segments": 15,
+      "segment_cases": 12,
+      "integral_median_abs_discrepancy": 0.040200397803884486,
+      "speed_windows": 137,
+      "speed_cases": 12,
+      "case_median_abs_speed_residual": 0.006408086000523255
+    },
+    {
+      "cfl": 1.6,
+      "arm": 4,
+      "segments": 11,
+      "segment_cases": 11,
+      "integral_median_abs_discrepancy": 0.06604905103660369,
+      "speed_windows": 54,
+      "speed_cases": 10,
+      "case_median_abs_speed_residual": 0.011643250107964097
+    },
+    {
+      "cfl": 1.6,
+      "arm": 5,
+      "segments": 12,
+      "segment_cases": 11,
+      "integral_median_abs_discrepancy": 0.06248720866000322,
+      "speed_windows": 56,
+      "speed_cases": 10,
+      "case_median_abs_speed_residual": 0.01737073752980335
+    }
+  ],
+  "representative_segments": [
+    {
+      "case": 9,
+      "cfl": 1.6,
+      "arm": 4,
+      "frames": 13,
+      "tau_start": 1.25,
+      "tau_end": 2.0,
+      "observed": 0.19068000000001462,
+      "integral": 0.23368036827479283,
+      "discrepancy": -0.04300036827477821,
+      "max_discrepancy": 0.15055449316109035
+    },
+    {
+      "case": 9,
+      "cfl": 1.6,
+      "arm": 5,
+      "frames": 13,
+      "tau_start": 1.25,
+      "tau_end": 2.0,
+      "observed": -0.16720000000000823,
+      "integral": -0.22303062268844687,
+      "discrepancy": 0.055830622688438636,
+      "max_discrepancy": 0.2112743783178129
+    }
+  ],
+  "synthetic": {
+    "tests": 1296,
+    "passes": 1278,
+    "max_position_error": 0.050520000000005894,
+    "max_trace_error": 0.08285344743271261
+  }
+}

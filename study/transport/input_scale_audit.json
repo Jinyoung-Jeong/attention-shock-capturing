@@ -1,0 +1,48 @@
+{
+  "checkpoint": "85c5df0089397d2a00153ac261037259767f02524d689501508e6ae74b3e42da",
+  "adapter_error": 1.7763568394002505e-15,
+  "actual_dt": 0.0078125,
+  "actual_initial_cfl": 1.5,
+  "case": 9,
+  "results": [
+    {
+      "beta": 1.0,
+      "accepted": 33,
+      "postarrival_accepted": 13,
+      "max_abs_state": 0.7555513982170159,
+      "completed_to_tau2": true,
+      "last_finite_tau": 2.125,
+      "stopping_record": null
+    },
+    {
+      "beta": 0.5,
+      "accepted": 9,
+      "postarrival_accepted": 0,
+      "max_abs_state": 11049.022121245134,
+      "completed_to_tau2": false,
+      "last_finite_tau": 0.875,
+      "stopping_record": {
+        "index": 15,
+        "tau": 0.9375,
+        "max_abs_state": 35726074.74725012,
+        "nonfinite": false,
+        "criterion": "nonfinite state or absolute state above 1e6"
+      },
+      "integral_segment_valid": false
+    },
+    {
+      "beta": 1.5,
+      "accepted": 31,
+      "postarrival_accepted": 13,
+      "max_abs_state": 0.770854867929041,
+      "completed_to_tau2": true,
+      "last_finite_tau": 2.125,
+      "stopping_record": null,
+      "integral_segment_valid": true,
+      "position_shift_cells": -0.22343999999998232,
+      "state_integral_cells": -0.49680862726534164,
+      "endpoint_discrepancy_cells": 0.2733686272653593,
+      "max_discrepancy_cells": 0.40279010566596324
+    }
+  ]
+}

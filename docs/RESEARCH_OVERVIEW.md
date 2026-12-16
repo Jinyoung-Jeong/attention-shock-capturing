@@ -53,7 +53,9 @@ are supplied author figures, copied without redrawing or changing their data.
 | Original frozen 1D model | [`checkpoints/samples/burgers_1d_frozen_paper.pt`](../checkpoints/samples/burgers_1d_frozen_paper.pt) | Inference from the converted original checkpoint |
 | General diagnostics on that checkpoint | [Frozen-model command](REPRODUCIBILITY.md#attention-and-physical-diagnostics) | Public diagnostics on production test data; not the complete current interaction protocol |
 | Three-seed benchmark and controls | [Reproduction guide](REPRODUCIBILITY.md), [release assets](RELEASE_ASSETS.md), [CSV index](../results/INDEX.md) | The earlier benchmark release, including 2D scalar Burgers and shallow-water extensions |
-| Current interaction figures and revision diagnostics | Figures 2 and 4 above; descriptive results on this page | Figure-specific replay scripts and raw diagnostic data are not included in this documentation update |
+| Interaction data, Fig. 1–12 and Tables I–XXV | [Data and code index](../study/README.md) | Numerical inputs, data checks and optional replay paths |
+| Calibration, including rejected windows | [Appendix C](../study/metrology/README.md) | Synthetic and reference gates, original search settings and selected-profile fits |
+| Intervention signs and perturbation responses | [Motion](../study/motion/README.md) and [responses](../study/response/README.md) | Joint intervals, response scores and the Table XX rounding note |
 
 The original model and the separately trained seeds must not be mixed when
 reproducing a reported result. The original training seed was not recorded;

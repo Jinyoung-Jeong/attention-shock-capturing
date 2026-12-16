@@ -1,0 +1,18 @@
+{
+  "checkpoint_sha256": {
+    "formal_B_seed2027": "ef1db9c19fa385e3572efcccde2ff5ae3f6e9dc4f7e5b4fefd9688507cc39389",
+    "formal_B_seed2028": "e317fecf107f338281dbb75b05c14c00d085515215f37188625d2aa90a50cb44",
+    "formal_B_seed2029": "e55c6397309888a6395eac911660fdffe56cb7b6d334ba48bb243ca38cd5e6e9",
+    "paper_fixed": "85c5df0089397d2a00153ac261037259767f02524d689501508e6ae74b3e42da"
+  },
+  "adapter_error": 1.7763568394002505e-15,
+  "training": false,
+  "arms": [
+    "identity",
+    "uniform_all_heads",
+    "zero_all_context",
+    "fixed_initial_weights",
+    "input_scale_0.75",
+    "input_scale_1.25"
+  ]
+}

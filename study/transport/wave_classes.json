@@ -1,0 +1,54 @@
+{
+  "smooth": {
+    "faces": 56220,
+    "initial_conditions": 512,
+    "mean_profile": [
+      0.2243359088897705,
+      0.3108828663825989,
+      0.2422349900007248,
+      0.12095914781093597,
+      0.06212377920746803,
+      0.039462827146053314
+    ],
+    "entropy_mean": 1.5185763835906982,
+    "asymmetry_mean": 0.5451924800872803
+  },
+  "compressive": {
+    "faces": 1420,
+    "initial_conditions": 512,
+    "mean_profile": [
+      0.14678050577640533,
+      0.20272329449653625,
+      0.4313763380050659,
+      0.13840506970882416,
+      0.047937024384737015,
+      0.03277794271707535
+    ],
+    "entropy_mean": 1.4548057317733765,
+    "asymmetry_mean": 0.5526304244995117
+  },
+  "expansive": {
+    "faces": 1419,
+    "initial_conditions": 512,
+    "mean_profile": [
+      0.15824022889137268,
+      0.21229654550552368,
+      0.28925344347953796,
+      0.19128556549549103,
+      0.08830615133047104,
+      0.060617949813604355
+    ],
+    "entropy_mean": 1.657435417175293,
+    "asymmetry_mean": 0.3183809518814087
+  },
+  "correlation": 0.968019531369675,
+  "slope": 0.8886450840233131,
+  "slope_definition": "Ordinary least squares with a free intercept; not the through-origin slope reported in the manuscript.",
+  "slope_through_origin": 0.952529971000902,
+  "checkpoint_sha256": "85c5df0089397d2a00153ac261037259767f02524d689501508e6ae74b3e42da",
+  "seed": 42,
+  "initial_conditions": 512,
+  "nx": 256,
+  "cfl": 1.6,
+  "scope": "One initial update, legacy point-sampled top-hats. Negative jump: compressive; positive jump: expansive. No resolved-fan inference from the latter. Coordinates reflected for negative mean face velocity; negative aligned offset denotes upstream. Class profiles give equal weight to each IC containing that class. Entropy/asymmetry are face means. Thresholds unchanged: .35 max absolute jump, smooth .02. Not independent statistical replicates."
+}

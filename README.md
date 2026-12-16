@@ -6,7 +6,7 @@ We study rarefaction–shock interactions in the one-dimensional inviscid Burger
 equation using a conservative learned flux. The analysis connects incoming
 states, information aggregation, and shock trajectories.
 
-[Research webpage](https://jinyoung-jeong.github.io/attention-shock-capturing/) | [Find reproduction code](#reproduce) | [Study-to-code map](docs/RESEARCH_OVERVIEW.md#study-to-code-map) | [Released results](results/INDEX.md)
+[Research webpage](https://jinyoung-jeong.github.io/attention-shock-capturing/) | [Study data](study/README.md) | [Find reproduction code](#reproduce) | [Study-to-code map](docs/RESEARCH_OVERVIEW.md#study-to-code-map) | [Released results](results/INDEX.md)
 
 ![Rarefaction arrival, adjacent states, shock speed, and departure from the initial trajectory. Blue learned-flux curves are compared with black reference curves.](docs/assets/figure-02.svg)
 
@@ -32,17 +32,30 @@ Choose the checkpoint and protocol before running an experiment.
 
 | Your goal | Start here |
 |---|---|
+| Check the shock-motion results | [Study data and commands](study/README.md) |
 | Check the installation on CPU | [Install](#installation), then `python scripts/smoke_test.py` |
 | Inspect the original frozen 1D model | [Frozen-checkpoint diagnostic](docs/REPRODUCIBILITY.md#attention-and-physical-diagnostics) and [checkpoint definitions](checkpoints/README.md) |
 | Evaluate the separately trained three-seed models | [Evaluation guide](docs/REPRODUCIBILITY.md) and [release downloads](docs/RELEASE_ASSETS.md) |
 | Find CSVs and the implementation | [Result index](results/INDEX.md), [model and numerics](src/transport_attention_fv), [experiment scripts](scripts) |
 
-**Release coverage:** the existing `v0.1.0` release contains the earlier
-three-problem benchmark and the original frozen 1D checkpoint. Its general
-diagnostic command does **not** reproduce the complete current interaction
-study. The figure-specific replay scripts and data for the current study are
-not included in this documentation update. See the
-[study-to-code map](docs/RESEARCH_OVERVIEW.md#study-to-code-map) before comparing results.
+### Reproduce the interaction study
+
+Use a complete copy of this tree. With Python 3.10+ and NumPy installed, run
+the following command from its root. It checks the SHA-256 manifest, regenerates
+the reference solutions and checks the stored measurements without loading
+a neural checkpoint.
+
+```sh
+python -I -B study/verify.py
+```
+
+Start with the [figure and table index](study/README.md). The interaction data
+include 36 histories, both accepted and rejected calibration windows, the two
+front measurements, matched response probes, and numerical diagnostics. The
+[Table XX precision note](study/response/README.md) records a difference of one
+unit in the last printed decimal. The optional [model replay](study/history/README.md)
+and [selected-front refit](study/metrology/README.md) start earlier in the calculation.
+The archived v0.1.0 benchmark is a separate protocol.
 
 ### Installation
 
@@ -65,6 +78,7 @@ finite predictions and conservation; it does not establish full-study accuracy.
 
 | Path | Contents |
 |---|---|
+| [`study/`](study/README.md) | Interaction data, calibration, motion, response and benchmark checks |
 | [`src/transport_attention_fv/`](src/transport_attention_fv) | Model, equations, finite-volume update, training and evaluation |
 | [`scripts/`](scripts) and [`configs/`](configs) | Executable experiments and production/smoke configurations |
 | [`data/samples/`](data/samples) and [`checkpoints/samples/`](checkpoints/samples) | Small verification samples and inference checkpoints |
@@ -87,4 +101,4 @@ Sanghun Choi, and Stephen S. Baek.
 
 Source code: [MIT License](LICENSE). The software license is separate from the
 publication license. Manuscripts and reviewer correspondence are not part of
-this documentation update.
+this archive.

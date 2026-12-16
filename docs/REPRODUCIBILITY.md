@@ -1,5 +1,13 @@
 # Reproduction guide
 
+## Rarefaction–shock interaction
+
+Follow the [study index](../study/README.md). Run `python -I -B study/verify.py`
+from the repository root with NumPy to check the study without retraining.
+The additional model run requires the public model dependencies.
+
+## Earlier benchmark
+
 This guide describes the existing benchmark release. For the current
 state-transport and shock-motion study, first check the
 [study-to-code map](RESEARCH_OVERVIEW.md#study-to-code-map).

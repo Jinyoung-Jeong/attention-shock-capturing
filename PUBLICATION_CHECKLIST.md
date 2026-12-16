@@ -1,5 +1,9 @@
 # Publication checklist
 
+The checklist below describes the earlier benchmark only. The [interaction package](study/README.md) has separate data checks. A local candidate does not establish publication or independent reproduction.
+
+## Benchmark v0.1.0
+
 - [x] Set the repository URL in `CITATION.cff`.
 - [x] Include the MIT license and preserve the original copyright notice.
 - [ ] Confirm the final paper citation metadata after acceptance.
@@ -16,4 +20,4 @@ when changing code or release assets. Update citation metadata when the paper
 identifier is available.
 
 Do not add manuscript Word files, tracked revisions, internal comments, review
-documents, server logs, plotting code, or machine-specific paths.
+documents, server logs, or machine-specific paths.

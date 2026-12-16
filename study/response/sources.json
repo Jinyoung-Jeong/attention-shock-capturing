@@ -1,0 +1,170 @@
+{
+  "controls/physics_front_frames.csv": {
+    "input_name": "physics_front_frames.csv",
+    "input_sha256": "513813d0064b474c36be0b6c75c989d924ba938360f3aaf3023b496c26035765",
+    "operation": "C=1.6 and tau>=1.25 only, LF newlines",
+    "sha256": "6193fd12caaba1ec5fe12e3f9e0ffffb11b561a050f6a5637ef089f4df54fb7e"
+  },
+  "controls/physics_rollout_metrics.csv": {
+    "input_name": "physics_rollout_metrics.csv",
+    "input_sha256": "84ea4e579d3cf239c87c5368e122d9d8904fa30d5b5fc168c29cb64773d3687f",
+    "operation": "byte copy",
+    "sha256": "84ea4e579d3cf239c87c5368e122d9d8904fa30d5b5fc168c29cb64773d3687f"
+  },
+  "controls/selection.csv": {
+    "input_name": "control_validation_selection.csv",
+    "input_sha256": "f0ca8b877cbc7c0ba929952ab3752c202dcd995d247e96dcf8ace8654fe8daf8",
+    "operation": "byte copy",
+    "sha256": "f0ca8b877cbc7c0ba929952ab3752c202dcd995d247e96dcf8ace8654fe8daf8"
+  },
+  "fronts/intervals.csv": {
+    "input_name": "R4_3_all12_sameinterval_pairs.csv",
+    "input_sha256": "d5985a95f980140b314fa0d283e6e97321ddda8578468c63b43507d15539759c",
+    "operation": "byte copy",
+    "sha256": "d5985a95f980140b314fa0d283e6e97321ddda8578468c63b43507d15539759c"
+  },
+  "fronts/schedules.csv": {
+    "input_name": "R4_5_actual_schedule.csv",
+    "input_sha256": "8b49c51c833bd63172fd71f3e4a271a1dde2b74c7854d9e0082f28cb7004ca91",
+    "operation": "byte copy",
+    "sha256": "8b49c51c833bd63172fd71f3e4a271a1dde2b74c7854d9e0082f28cb7004ca91"
+  },
+  "fronts/trajectories.csv": {
+    "input_name": "R4_5_reference_relative_trajectories.csv",
+    "input_sha256": "4716d894584f137586f8e443bfa58f2c4187a766f8e1020be87e0ac34d2d81ad",
+    "operation": "byte copy",
+    "sha256": "4716d894584f137586f8e443bfa58f2c4187a766f8e1020be87e0ac34d2d81ad"
+  },
+  "fronts/weno.csv": {
+    "input_name": "motion.csv",
+    "input_sha256": "04ba911465d38d017a6d345fcbf7ff419fdeb356e9f172f5e4173285948a1997",
+    "operation": "byte copy",
+    "sha256": "04ba911465d38d017a6d345fcbf7ff419fdeb356e9f172f5e4173285948a1997"
+  },
+  "probes/influence_maps.csv": {
+    "input_name": "influence_maps.csv",
+    "input_sha256": "66dfb7297b64f3eef8c14ed039091fe26af35cf46fe99edf064f4638d5a1ff5b",
+    "operation": "byte copy",
+    "sha256": "66dfb7297b64f3eef8c14ed039091fe26af35cf46fe99edf064f4638d5a1ff5b"
+  },
+  "probes/response_metrics.csv": {
+    "input_name": "response_metrics.csv",
+    "input_sha256": "c55b6bd1f25342a81bd8ca4bd8113c48ca4cb6f1dd153da01556674edf3153cf",
+    "operation": "byte copy",
+    "sha256": "c55b6bd1f25342a81bd8ca4bd8113c48ca4cb6f1dd153da01556674edf3153cf"
+  },
+  "profiles/attention.csv": {
+    "input_name": "attention.csv",
+    "input_sha256": "ea2fa8fefe59c9e9158f60eb7dbd2460584db0149fc08aa865a09ad12cf45241",
+    "operation": "byte copy",
+    "sha256": "ea2fa8fefe59c9e9158f60eb7dbd2460584db0149fc08aa865a09ad12cf45241"
+  },
+  "profiles/centered_logits.csv": {
+    "input_name": "centered_logits.csv",
+    "input_sha256": "947f571a563571822561ce3e7493a021ef7a70f659b2cdce541ca9ecee65ffe9",
+    "operation": "byte copy",
+    "sha256": "947f571a563571822561ce3e7493a021ef7a70f659b2cdce541ca9ecee65ffe9"
+  },
+  "profiles/conditions.csv": {
+    "input_name": "conditions.csv",
+    "input_sha256": "e7a2f98d98175cbcf9db955de4058be0ae793ae4a6d7d17cf340922a1a2c2454",
+    "operation": "byte copy",
+    "sha256": "e7a2f98d98175cbcf9db955de4058be0ae793ae4a6d7d17cf340922a1a2c2454"
+  },
+  "profiles/figure_conditions.csv": {
+    "input_name": "figure_conditions.csv",
+    "input_sha256": "8a84c93fd82b1656846ad7f026aaf13c48c9c2329d2752cbb0578ae5cb1806ac",
+    "operation": "byte copy",
+    "sha256": "8a84c93fd82b1656846ad7f026aaf13c48c9c2329d2752cbb0578ae5cb1806ac"
+  },
+  "profiles/metrics.csv": {
+    "input_name": "metrics.csv",
+    "input_sha256": "e049e08c5194781132f7e22670053d0097bd007d9c61a6f3ea2a1edc91133adf",
+    "operation": "byte copy",
+    "sha256": "e049e08c5194781132f7e22670053d0097bd007d9c61a6f3ea2a1edc91133adf"
+  },
+  "profiles/path_allocations.csv": {
+    "input_name": "path_allocations.csv",
+    "input_sha256": "9d307a47adc8ac298c42c09019b0aa6266afb898b87e5ea6d610bca820f3c51d",
+    "operation": "byte copy",
+    "sha256": "9d307a47adc8ac298c42c09019b0aa6266afb898b87e5ea6d610bca820f3c51d"
+  },
+  "profiles/signed_profiles.csv": {
+    "input_name": "signed_profiles.csv",
+    "input_sha256": "787304fba754666922afeec7b229687c1e2bcb0b0eeabd2948bf05b478d83236",
+    "operation": "byte copy",
+    "sha256": "787304fba754666922afeec7b229687c1e2bcb0b0eeabd2948bf05b478d83236"
+  },
+  "profiles/state_profiles.csv": {
+    "input_name": "state_profiles.csv",
+    "input_sha256": "e961ff83823eb901c1738e270b107493ea8556005263b9c298b42fdbae15d3fc",
+    "operation": "byte copy",
+    "sha256": "e961ff83823eb901c1738e270b107493ea8556005263b9c298b42fdbae15d3fc"
+  },
+  "repeats/regional_per_field.csv": {
+    "input_name": "regional_per_field.csv",
+    "input_sha256": "42b59403cc3412cdb582569025c087ebd33014fbe1f8d09ebe14c61dbb8817b9",
+    "operation": "byte copy",
+    "sha256": "42b59403cc3412cdb582569025c087ebd33014fbe1f8d09ebe14c61dbb8817b9"
+  },
+  "repeats/smooth_2027.npz": {
+    "input_name": "fig3_arrays_2027.npz",
+    "input_sha256": "5de1768e8025a4bbf5233b2f60eb475bb8018b08361ccbb4db2ce7c66a160db7",
+    "operation": "retain smooth faces (label 1) with flattened identifiers, target, reach",
+    "sha256": "cca1a6539fd728491c909accd52f3035f103e45e17d265bd9050f029309c1a47"
+  },
+  "repeats/smooth_2028.npz": {
+    "input_name": "fig3_arrays_2028.npz",
+    "input_sha256": "b76bc0db39a9b0eb43cba47b1e77c4611e25ca68763ae775b21c2c28d2c9c576",
+    "operation": "retain smooth faces (label 1) with flattened identifiers, target, reach",
+    "sha256": "45923385730448698801c21d8a1c172b5b1406d11970cbe63f6a2f053f308d48"
+  },
+  "repeats/smooth_Original.npz": {
+    "input_name": "fig3_arrays_Original.npz",
+    "input_sha256": "c7c8b259c9ea19c0143ef4d18022ed98ab532f788c811814e69671b07a133ecf",
+    "operation": "retain smooth faces (label 1) with flattened identifiers, target, reach",
+    "sha256": "bfeabb8cd5d917010d594a2f4185a3fd67b92c1c8eaa2582f8ced916b70f5b68"
+  },
+  "tables.json": {
+    "input_name": "Revision_Source_Data.zip",
+    "input_sha256": "fafb24915dd095fa1e5e7c8b7e559ce1b4a0f3a2eaa6749ceb938311e50d9cd1",
+    "operation": "Article_Table_Payloads.json, table numbers, English columns and archived display strings",
+    "sha256": "c970bd2a85e46343f46e8033d48b0efa9a1f9cca9e64786e603e3db9f5ec16a9"
+  },
+  "time/absolute_curves.csv": {
+    "input_name": "requested_absolute_curves.csv",
+    "input_sha256": "3c5716494f88e269bb931145d39669a3abd5c45c0274340591176417d59350ac",
+    "operation": "byte copy",
+    "sha256": "3c5716494f88e269bb931145d39669a3abd5c45c0274340591176417d59350ac"
+  },
+  "time/beta_curves.csv": {
+    "input_name": "requested_beta_curves.csv",
+    "input_sha256": "10250e2cfb28d34966a1696d33bc071c2a0d85e1cac5340f76270a1c6a4662ba",
+    "operation": "byte copy",
+    "sha256": "10250e2cfb28d34966a1696d33bc071c2a0d85e1cac5340f76270a1c6a4662ba"
+  },
+  "time/constant_law.csv": {
+    "input_name": "requested_constant_law.csv",
+    "input_sha256": "f8677b0f6512ba5c61cb213399cfd3a1eafd3a269fc4669849e4acdedebe46a3",
+    "operation": "byte copy",
+    "sha256": "f8677b0f6512ba5c61cb213399cfd3a1eafd3a269fc4669849e4acdedebe46a3"
+  },
+  "time/paired_one_step_AB.csv": {
+    "input_name": "paired_one_step_AB.csv",
+    "input_sha256": "f90c0d27ec42f2eb5665750f44adb6176a886d40c98c966747e4e836e263eabf",
+    "operation": "byte copy",
+    "sha256": "f90c0d27ec42f2eb5665750f44adb6176a886d40c98c966747e4e836e263eabf"
+  },
+  "time/paired_rollout.csv": {
+    "input_name": "paired_rollout.csv",
+    "input_sha256": "0b66603338ae3920340af0ace885ca32fb2d318541b4897ad2061a4727a0d33c",
+    "operation": "byte copy",
+    "sha256": "0b66603338ae3920340af0ace885ca32fb2d318541b4897ad2061a4727a0d33c"
+  },
+  "time/representative_factorial.csv": {
+    "input_name": "representative_factorial.csv",
+    "input_sha256": "d486045e1f2c6c2a7627e585b0af1e9ea6b0a365be5794f57fe8d3d9dd04ecc2",
+    "operation": "byte copy",
+    "sha256": "d486045e1f2c6c2a7627e585b0af1e9ea6b0a365be5794f57fe8d3d9dd04ecc2"
+  }
+}
