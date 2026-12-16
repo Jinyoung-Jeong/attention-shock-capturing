@@ -74,14 +74,17 @@ unrecorded training initialization.
 
 ## Start with a runnable check
 
-Follow [installation](../README.md#installation), then run:
+From the repository root, with Python 3.10+ and NumPy:
 
 ```bash
-python scripts/smoke_test.py
+python -I -B study/verify.py
 ```
 
-This CPU check uses the included three primary sample checkpoints. It does not
-use the original frozen-paper checkpoint and does not retrain a model. For that
-checkpoint, follow the separate diagnostic command linked in the map above.
+This checks the SHA-256 of every file and recomputes the measurements behind
+the figures and tables without loading a model. To check the installed package
+on the CPU, follow [installation](../README.md#installation) and run
+`python scripts/smoke_test.py`. That check uses the three primary sample
+checkpoints of the earlier benchmark, not the frozen model of this study; to
+rerun the frozen model, use [the replay](../study/history/README.md#optional-model-replay).
 
 [Repository](../README.md) | [Reproduction guide](REPRODUCIBILITY.md) | [Result index](../results/INDEX.md)

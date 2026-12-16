@@ -18,19 +18,19 @@
     "sha256": "f0ca8b877cbc7c0ba929952ab3752c202dcd995d247e96dcf8ace8654fe8daf8"
   },
   "fronts/intervals.csv": {
-    "input_name": "R4_3_all12_sameinterval_pairs.csv",
+    "input_name": "all12_sameinterval_pairs.csv",
     "input_sha256": "d5985a95f980140b314fa0d283e6e97321ddda8578468c63b43507d15539759c",
     "operation": "byte copy",
     "sha256": "d5985a95f980140b314fa0d283e6e97321ddda8578468c63b43507d15539759c"
   },
   "fronts/schedules.csv": {
-    "input_name": "R4_5_actual_schedule.csv",
+    "input_name": "actual_schedule.csv",
     "input_sha256": "8b49c51c833bd63172fd71f3e4a271a1dde2b74c7854d9e0082f28cb7004ca91",
     "operation": "byte copy",
     "sha256": "8b49c51c833bd63172fd71f3e4a271a1dde2b74c7854d9e0082f28cb7004ca91"
   },
   "fronts/trajectories.csv": {
-    "input_name": "R4_5_reference_relative_trajectories.csv",
+    "input_name": "reference_relative_trajectories.csv",
     "input_sha256": "4716d894584f137586f8e443bfa58f2c4187a766f8e1020be87e0ac34d2d81ad",
     "operation": "byte copy",
     "sha256": "4716d894584f137586f8e443bfa58f2c4187a766f8e1020be87e0ac34d2d81ad"
@@ -126,7 +126,7 @@
     "sha256": "bfeabb8cd5d917010d594a2f4185a3fd67b92c1c8eaa2582f8ced916b70f5b68"
   },
   "tables.json": {
-    "input_name": "Revision_Source_Data.zip",
+    "input_name": "source-data archive (December 2026)",
     "input_sha256": "fafb24915dd095fa1e5e7c8b7e559ce1b4a0f3a2eaa6749ceb938311e50d9cd1",
     "operation": "Article_Table_Payloads.json, table numbers, English columns and archived display strings",
     "sha256": "c970bd2a85e46343f46e8033d48b0efa9a1f9cca9e64786e603e3db9f5ec16a9"

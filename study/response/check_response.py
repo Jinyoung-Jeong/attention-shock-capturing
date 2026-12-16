@@ -1,4 +1,4 @@
-"""Reaggregate PoF D.6 and G from the files beside this script. Python 3.10+ and NumPy."""
+"""Reaggregate manuscript Appendix D.6 and G from the files beside this script. Python 3.10+ and NumPy."""
 
 from collections import defaultdict
 from hashlib import sha256

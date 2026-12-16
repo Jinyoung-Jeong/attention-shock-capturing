@@ -32,6 +32,10 @@
         <li><span class="step">02</span><h3>Adjacent states</h3><p>Rarefaction arrival changes the states on either side of the front.</p></li>
         <li><span class="step">03</span><h3>Shock motion</h3><p>The changed states set the reference speed. Compare the learned trajectory against it.</p></li>
       </ol>
+      <figure class="motion-figure">
+        <video src="assets/interaction-case9.mp4" poster="assets/interaction-case9-poster.png" width="1920" height="1080" autoplay muted loop playsinline controls preload="metadata" aria-label="Animation of Case 9 at target Courant number 1.6: velocity near the shock, fitted states on either side of the front, and the front's departure from its initial straight path."></video>
+        <figcaption>Case 9 at target Courant number 1.6, one frame per update. After the rarefaction arrives, the left state drops and the front falls behind its initial path. Blue: learned flux; dashed: exact entropy solution; orange: the same model with every attention weight set to 1/6.</figcaption>
+      </figure>
     </section>
     <section class="band" aria-labelledby="intervention-title">
       <div class="container split">
@@ -53,8 +57,9 @@
       <div class="container">
         <div class="section-head"><h2 id="reproduce-title">Choose the right<br>reproduction path.</h2><p>The original frozen model and the three-seed benchmark use distinct protocols.</p></div>
         <div class="paths">
-          <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing#installation"><span>Check installation</span><strong>Run the CPU smoke check</strong><code>python scripts/smoke_test.py</code></a>
-          <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/REPRODUCIBILITY.md#attention-and-physical-diagnostics"><span>Original frozen model</span><strong>Inspect the checkpoint</strong><span>General diagnostics, without retraining.</span></a>
+          <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/study/README.md"><span>Stored study data</span><strong>Check every figure and table</strong><code>python -I -B study/verify.py</code></a>
+          <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/study/history/README.md"><span>Original frozen model</span><strong>Rerun the 36 histories</strong><code>python -I -B study/history/replay.py --all</code></a>
+          <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing#quick-start"><span>Check installation</span><strong>Run the CPU smoke check</strong><code>python scripts/smoke_test.py</code></a>
           <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/REPRODUCIBILITY.md"><span>Earlier benchmark</span><strong>Evaluate released models</strong><span>Data, selected weights, and configurations.</span></a>
         </div>
       </div>
@@ -63,6 +68,14 @@
       <h2 id="available-title">Know what is released.</h2>
       <p>The <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/study/README.md">interaction study guide</a> maps the 36 histories, front measurements, perturbation probes and numerical checks to the paper. It distinguishes archived results from optional model replay and explains a last-decimal difference in Table XX.</p>
       <div class="actions"><a class="button" href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/RESEARCH_OVERVIEW.md#study-to-code-map">Study-to-code map</a><a class="text-link" href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/results/INDEX.md">Browse released results</a></div>
+    </section>
+    <section class="section container series" aria-labelledby="series-title">
+      <div class="section-head"><h2 id="series-title">One learned flux.<br>Separate questions.</h2><p>The studies share a conservative learned flux and ask different questions of it.</p></div>
+      <ol class="ledger">
+        <li><span class="step">01</span><h3>Method</h3><p>Can a CFL-conditioned attention flux keep shocks sharp in single-stage updates at large time steps? <a href="https://arxiv.org/abs/2609.13531">arXiv:2609.13531</a> and the <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/LEGACY_OVERVIEW.md">benchmark release</a>.</p></li>
+        <li><span class="step">02</span><h3>Shock motion</h3><p>How do states carried by surrounding waves reach a shock and change its motion? This study, with the frozen flux as an observable instrument.</p></li>
+        <li><span class="step">03</span><h3>Numerical analysis</h3><p>A companion numerical-analysis study of the same frozen flux is in preparation.</p></li>
+      </ol>
     </section>
   </main>
   <footer class="container footer">
