@@ -1,10 +1,10 @@
 # Linking State Transport to Shock Motion Using a Conservative Learned Flux
 
-How do the states carried by a rarefaction reach a shock and change its trajectory? The study follows 12 physical configurations at three requested Courant numbers. The first result to check is the distinction between **baseline motion** and **the extra motion caused by changing the model input**.
+How do the states carried by a rarefaction reach a shock and change its trajectory? The study follows 12 physical configurations at three target Courant numbers. The first result to check is the distinction between **baseline motion** and **the additional displacement caused by changing the transport input**.
 
 ![Reference and learned state histories, fitted front speed and displacement for Case 9](../docs/assets/figure-02.svg)
 
-For Case 9 at target 1.6, tracked baseline motion is 3.56904 cells. Integration of the fitted adjacent states yields 3.52676 cells. Across the 12 cases and three target Courant numbers, comparing the signs of the smaller changes caused by an intervention gives 50/70 agreements for the selected extraction and 46/70 for the two-affine extraction. These comparisons use common accepted intervals. None of the 216 local perturbation probes meets the joint 25% test. Attention weights describe candidate selection. They cannot substitute for a signed response measurement.
+For Case 9 at target 1.6, tracked baseline motion is 3.56904 cells. Integration of the fitted adjacent states yields 3.52676 cells. Across the 12 cases and three target Courant numbers, comparing the signs of the smaller changes caused by an intervention gives 50/70 agreements for the selected-profile extraction and 46/70 for the two-affine extraction. These comparisons use common accepted intervals. None of the 216 local perturbation probes meets the joint 25% test. Attention weights describe candidate selection. They cannot substitute for a signed response measurement.
 
 ## First run
 
@@ -28,7 +28,7 @@ The manifest verifies the listed bytes. Use a checksum from a trusted channel to
 | Fig. 5 and Table VI | [Motion](motion/README.md), [transport controls](transport/README.md) | Selected fronts, paired cases, additional displacement and variation. [Panel data and optional plot](motion/figure5.py) |
 | Fig. 7 and Appendix B | [Validation profiles](history/check_inputs.py), [ensemble](benchmarks/README.md) | Generation rule and the first three of the 512 fields generated from seed 42 onward. The historical online training sample list is unavailable. |
 | Appendix C.1–C.3 | [Calibration and search](metrology/README.md), [front fits](motion/README.md) | Search ranges, fit routines, 1,296 synthetic tests, 4,956 reference windows and all 66 rejected rows. Includes retained and excluded measurement records. |
-| Appendix E, Tables VIII–XI | [Benchmark evidence](benchmarks/README.md) | Initial and reference fields, method outputs, step/grid sweeps and historical GPU repeats |
+| Appendix E, Tables VIII–XI | [Reliability and cost](benchmarks/README.md) | Initial and reference fields, method outputs, step/grid sweeps and historical GPU repeats |
 | Appendix F, Tables XII–XVI and Figs. 9–10 | [Refinement, variation and cost](benchmarks/README.md) | Saved fields, linearized updates, amplification curves, variation time series, classical comparisons and graded grids |
 | Appendix G, Table XVII | [Common intervals](motion/README.md) | Both front extractions, eligibility, 24 displayed numbers and sign comparisons |
 | Tables XVIII–XXV | [Perturbations, controls and motion](response/README.md) | Table strings, input records, independent aggregations of saved quantities and rounding notes |
@@ -42,8 +42,8 @@ The manifest verifies the listed bytes. Use a checksum from a trusted channel to
 ### Interpretation and precision
 
 - Archive indices start at zero. The 216 six-arm trajectories include one failed zero-context control. The 216 local perturbation probes are a different population. Do not remove failures from the denominators.
-- The supplied time ratio λ = Δt/Δx and the requested Courant number have different meanings. In an input-scale intervention only the former changes **inside the model**. The actual update remains on the assigned time grid.
-- In Table XX the recorded Full adjacent-state error is 0.015690. Recomputed as the median over the 35 seed–case pairs of each pair's median over its jointly accepted frames, it is 0.0156894914490718, which rounds directly to 0.015689. The archive retains both the display and its supporting values. The 34/35 and 33/35 comparisons are unchanged.
+- The supplied time ratio λ = Δt/Δx and the target Courant number have different meanings. In a transport-input intervention only the former changes **inside the model**. The actual update remains on the assigned time grid.
+- In Table XX the recorded Full adjacent-state error is 0.015690. Recomputed as the median over the 35 case–seed conditions of each condition's median over its jointly accepted frames, it is 0.0156894914490718, which rounds directly to 0.015689. The archive retains both the display and its supporting values. The 34/35 and 33/35 comparisons are unchanged.
 - The package supports numerical checks and figure inputs. It does not regenerate every typeset figure, refit the two-affine extraction, re-measure the recorded device timings (the timing records are included) or reproduce the original training process.
 
 ## Verification scope

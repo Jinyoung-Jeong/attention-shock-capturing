@@ -27,15 +27,15 @@ The checker applies the eligible-window count and spread criteria to all 4,956 m
 
 ### Appendix G.1 and Table XVII
 
-The `common` files contain the late-time records for the original frozen model (`seed=-1`). The method labels are `selected_profile` for the primary fit (the paper's selected-profile extraction) and `two_affine` for the alternative fit. The archive includes rejected windows and uncovered cases.
+The `common` files contain the late-time records for the original frozen model (`seed=-1`). The method labels are `selected_profile` for the selected-profile extraction of the main figures and `two_affine` for the two-affine extraction. The archive includes rejected windows and uncovered cases.
 
-1. [all_reference_calibration.csv](common/all_reference_calibration.csv) contains the primary reference diagnostics at three window widths. The checker re-evaluates the position, state and search-bound tests. The two-affine calculation uses archived `ref_calibrated` flags.
+1. [all_reference_calibration.csv](common/all_reference_calibration.csv) contains the selected-profile reference diagnostics at three window widths. The checker re-evaluates the position, state and search-bound tests. The two-affine calculation uses archived `ref_calibrated` flags.
 2. [all_window_fits.csv](common/all_window_fits.csv) contains 11,376 fitted windows. The checker reapplies eligibility for each width (4, 6, 8). RMS divided by A must be at most 0.05 and the jump divided by A at least 0.2. The two-affine file already normalizes RMS and jump. Valid input, successful reference calibration and a fit away from the search bounds are required.
 3. At least two of the three widths must be eligible. Across all eligible widths the fitted positions must span at most 0.5 cells and each one-sided state at most 0.08 A, so a third eligible width that disagrees rejects the frame even when two widths agree. The checker takes componentwise medians over the eligible widths and compares them with [all_motion.csv](common/all_motion.csv). Of 1,896 late frames per method it accepts 1,869 and 1,875 respectively.
 4. For each of 72 case–Courant–β combinations, both methods must accept the baseline and intervention over consecutive frames in 1.25 ≤ τ ≤ 2. Retain the longest such interval of three or more frames, breaking ties by earliest start. The two exclusions are case 5 at β = 1.25 and case 7 at β = 0.75, both at C = 1.6.
 5. Measure the final position difference minus the initial difference, D. Integrate the difference of adjacent-state means by the trapezoidal rule over physical time to obtain I. Express both in cells. Compare with [matched_pairs.csv](common/matched_pairs.csv), using only `mode=joint_method_longest`. The file retains four other historical interval conventions for traceability. The checker uses none of their decisions.
 
-| C | Coverage per method | Same sign, primary | Same sign, two affine |
+| C | Coverage per method | Same sign, selected profile | Same sign, two affine |
 |---|---:|---:|---:|
 | 0.4 | 24/24 | 19/24 | 19/24 |
 | 0.8 | 24/24 | 18/24 | 16/24 |
@@ -46,7 +46,7 @@ The checker compares each of the 140 available signed records and all 24 display
 
 ## Figure 5
 
-Case 9 at C = 1.6 has mean 0.25, jump 1 and gap 1/16. Panels a–c use the full selected motion and speed tables. The primary tracked and integrated increments at τ = 2 are +0.19068 and +0.23368 cells for β = 0.75, and −0.16720 and −0.22303 for β = 1.25. At τ = 1.3125 for β = 1.25, an existing lag decreased from 0.29760 to 0.22816 cells. The rebased increment was +0.06944 cells while the integral was −0.058995 cells.
+Case 9 at C = 1.6 has mean 0.25, jump 1 and gap 1/16. Panels a–c use the full selected motion and speed tables. The selected-profile tracked and integrated increments at τ = 2 are +0.19068 and +0.23368 cells for β = 0.75, and −0.16720 and −0.22303 for β = 1.25. At τ = 1.3125 for β = 1.25, an existing lag decreased from 0.29760 to 0.22816 cells. The rebased increment was +0.06944 cells while the integral was −0.058995 cells.
 
 Panels d–e read [case 9 history](../history/case9_cfl1.6.npz) at τ = 1.5 and 2, using arms 0 and 1 (unmodified and uniform weights) and the reference profile. Panel f reads [local oscillations](../transport/local_oscillations.csv), selecting `identity` and `uniform_all_heads`. The uniform-weight intervention is separate from the two β interventions.
 

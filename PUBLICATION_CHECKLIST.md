@@ -1,8 +1,8 @@
 # Publication checklist
 
-The list covers the [interaction study](study/README.md) release v0.2.0. Passing these checks does not replace reproduction by an outside user.
+The list covers release v0.2.0 of the [study data and code](study/README.md). Passing these checks does not replace reproduction by an outside user.
 
-## Interaction study v0.2.0
+## Release v0.2.0
 
 - [x] Run `python -I -B study/verify.py`: SHA-256 of every file and the eight data checks (one documented last-decimal note, Table XX).
 - [x] Run `python -I -B study/history/replay.py --all` on the CPU: 36 histories with identical failure masks.
@@ -11,7 +11,7 @@ The list covers the [interaction study](study/README.md) release v0.2.0. Passing
 - [x] Regenerate `MANIFEST.sha256` after every change to the repository.
 - [x] Check every relative link and anchor in the Markdown and HTML documents.
 - [x] State the reuse terms: MIT for the code, CC BY 4.0 for the data and checkpoints (`LICENSE-DATA.md`).
-- [ ] Add the journal reference and DOI to `CITATION.cff` and the README after publication.
+- [ ] Add the article reference and DOI to `CITATION.cff` and the README after publication.
 
-Do not add manuscript Word files, tracked revisions, internal comments, review
-documents, server logs, or machine-specific paths.
+Do not add manuscript Word files, tracked changes, internal comments, draft
+notes, server logs, or machine-specific paths.

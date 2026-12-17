@@ -1,7 +1,7 @@
 # Release assets
 
-The trained models of Appendices B.3 and G, and the 1D Burgers data used to
-train them, are attached to the
+The controls trained from initialization (Appendices B.3 and G.4) and the 1D
+Burgers data used to train them are attached to the
 [v0.1.0 release](https://github.com/Jinyoung-Jeong/attention-shock-capturing/releases/tag/v0.1.0).
 The frozen model of the study is in
 [`checkpoints/samples/`](../checkpoints/samples) and needs no download.
@@ -9,7 +9,7 @@ The frozen model of the study is in
 | Archive | Contents used by this study |
 |---|---|
 | `burgers_1d_data.zip` | 1D Burgers training, validation and test trajectories with their manifest |
-| `reported_checkpoints.zip` | 1D Burgers models with full attention (seeds 2027–2029), uniform attention and ordered-stencil MLPs |
+| `reported_checkpoints.zip` | The nine 1D Burgers controls: full attention, uniform aggregation and ordered-stencil MLPs, seeds 2027–2029. The archive also holds a copy of the frozen model and checkpoints that this study does not use |
 | `SHA256SUMS.txt` | SHA-256 of each archive |
 
 ## Verify and extract
@@ -25,8 +25,8 @@ python -m zipfile -e ../release_assets/reported_checkpoints.zip .
 
 The verifier checks the downloaded files against `SHA256SUMS.txt`; it does not
 download missing archives. Data appear under `artifacts/production/data/`. The
-attention models appear under `artifacts/production/runs/burgers_1d/`, with the
-uniform-attention controls in its `ablations/uniform/` folder, and the MLPs
+full-attention controls appear under `artifacts/production/runs/burgers_1d/`,
+the uniform-aggregation controls in its `ablations/uniform/` folder and the MLPs
 under `artifacts/production/control_runs/burgers_1d/`. Extract into a fresh
 copy if these paths already contain your own results, to avoid overwriting
 matching files.

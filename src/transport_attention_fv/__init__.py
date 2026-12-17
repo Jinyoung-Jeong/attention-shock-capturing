@@ -1,4 +1,4 @@
-"""CFL-conditioned attention fluxes for conservative finite-volume solvers."""
+"""Conservative learned flux with attention-weighted aggregation for finite-volume updates."""
 
 from .equations import InviscidBurgers1D, ScalarBurgers2D, ShallowWater1D
 from .models import (

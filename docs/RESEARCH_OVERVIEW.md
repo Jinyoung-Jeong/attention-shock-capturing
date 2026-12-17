@@ -41,7 +41,7 @@ relative response error is 0.975 at target Courant number 1.6. Attention weights
 describe how candidates are selected; signed influence also depends on the
 projected values and direct query contribution.
 
-These statements summarize the current study's Figure 2, Section 5.3 and
+These statements summarize the paper's Figure 2, Section 5.3 and
 Appendix G.1, and Section 5.2/Appendix D.6, respectively. The two figure assets
 are supplied author figures, copied without redrawing or changing their data.
 
@@ -51,12 +51,12 @@ are supplied author figures, copied without redrawing or changing their data.
 |---|---|---|
 | Conservative learned-flux implementation | [`src/transport_attention_fv/`](../src/transport_attention_fv) | Public model and finite-volume machinery |
 | Original frozen 1D model | [`checkpoints/samples/burgers_1d_frozen_paper.pt`](../checkpoints/samples/burgers_1d_frozen_paper.pt) | Inference from the converted original checkpoint |
-| Trained models and controls (Appendices B.3 and G) | [Reproduction guide](REPRODUCIBILITY.md#4-trained-models-appendices-b3-and-g), [release assets](RELEASE_ASSETS.md) | Retraining commands and the released checkpoints of the separately trained models |
+| Controls trained from initialization (Appendices B.3 and G.4) | [Reproduction guide](REPRODUCIBILITY.md#4-trained-models-appendices-b3-and-g), [release assets](RELEASE_ASSETS.md) | Retraining commands and the released checkpoints of the controls |
 | Interaction data, Fig. 1–12 and Tables I–XXV | [Data and code index](../study/README.md) | Numerical inputs, data checks and optional replay paths |
 | Calibration, including rejected windows | [Appendix C](../study/metrology/README.md) | Synthetic and reference gates, original search settings and selected-profile fits |
 | Intervention signs and perturbation responses | [Motion](../study/motion/README.md) and [responses](../study/response/README.md) | Joint intervals, response scores and the Table XX rounding note |
 
-The original model and the separately trained seeds must not be mixed when
+The frozen model and the controls trained from initialization must not be mixed when
 reproducing a reported result. The original training seed was not recorded;
 the released frozen checkpoint allows inference but cannot reconstruct that
 unrecorded training initialization.
@@ -83,7 +83,7 @@ This checks the SHA-256 of every file and recomputes the measurements behind
 the figures and tables without loading a model. To check the installed package
 on the CPU, follow [installation](../README.md#installation) and run
 `python scripts/smoke_test.py`. That check advances one step with the frozen
-model and with a separately trained model; to rerun the 36 histories, use
+model and with the full-attention control of seed 2027; to rerun the 36 histories, use
 [the replay](../study/history/README.md#optional-model-replay).
 
 [Repository](../README.md) | [Reproduction guide](REPRODUCIBILITY.md) | [Study index](../study/README.md)

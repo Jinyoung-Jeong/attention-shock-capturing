@@ -1,6 +1,6 @@
 # From rarefaction arrival to shock motion
 
-Use the 12 physical conditions in Table I with three requested Courant numbers each. Indices are zero-based. Each archive includes six trajectories that share an initial state and time grid. The reference solves the periodic inviscid Burgers problem for that initial profile. The 36 archives contain 216 trajectory attempts. This count is unrelated to the 216 local perturbation conditions in Appendix D.6.
+Use the 12 physical conditions in Table I with three target Courant numbers each. Indices are zero-based. Each archive includes six trajectories that share an initial state and time grid. The reference solves the periodic inviscid Burgers problem for that initial profile. The 36 archives contain 216 trajectory attempts. This count is unrelated to the 216 local perturbation conditions in Appendix D.6.
 
 ## Check the archived data
 
@@ -14,7 +14,7 @@ python -I -B study/history/check_inputs.py --export figure7.csv
 
 The first check verifies [36 SHA-256 digests](COMPLETE.json), rebuilds the initial field, time grid and reference cell averages using the periodic Hopf–Lax formula, then compares completion masks, mean drift and final normalized RMS errors with [rollouts.csv](rollouts.csv). Case 5, target 1.6, zero context first fails at index 20. All 36 unmodified trajectories complete. A completed calculation can still have large errors.
 
-The second check reconstructs the 512 fields of the transport-distance study from seed 42 onward, keeps a maximum initial speed of at least 0.3 and compares the first 256 with [the fixed ensemble](../benchmarks/ensemble_L1_original_fields.npz). Figure 7 shows the first three of these 512 fields; they are not samples of the validation split of the released 1D datasets. The optional CSV records their sample coordinates and heights. These examples illustrate the generation rule. The original online training sample identities and initial random state are unavailable. The fixed ensemble also served in development.
+The second check reconstructs the 512 random fields of the weight diagnostics (Fig. 3) from seed 42 onward, keeps a maximum initial speed of at least 0.3 and compares the first 256 with [the fixed ensemble](../benchmarks/ensemble_L1_original_fields.npz). Figure 7 shows the first three of these 512 fields, the saved validation set of Appendix B.2; they are not samples of the validation split of the released 1D datasets. The optional CSV records their sample coordinates and heights. These examples illustrate the generation rule. The original online training sample identities and initial random state are unavailable. The fixed ensemble also served in development.
 
 ## Read one archive
 
@@ -40,7 +40,7 @@ The step-averaged face flux at index i lies between cells i and i+1. The update 
 
 | Arm index | Operation |
 |---|---|
-| 0 | Original CFL-conditioned attention flux |
+| 0 | Frozen learned flux, unmodified |
 | 1 | All six candidate weights equal 1/6 in each head |
 | 2 | Set the context to zero. Stored weights describe the unused attention path |
 | 3 | Hold the initial attention weights fixed, with values and queries from each new state |

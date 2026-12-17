@@ -36,15 +36,15 @@ python -m pytest
 ```
 
 The smoke test advances the 1D sample trajectory by one step with the frozen
-model and with one separately trained model, and checks finite outputs and
-conservation.
+model and with the full-attention control of seed 2027, and checks finite
+outputs and conservation.
 
 ## 4. Trained models (Appendices B.3 and G)
 
-Appendix B.3 trains models from initialization with seeds 2027–2029 under the
-nominal protocol of Appendix B.2. The trained controls of Appendix G compare
-them with uniform-attention networks and ordered-stencil MLPs. The frozen model
-and these trained models follow different protocols; do not mix their results.
+Appendix B.3 trains three architectures from initialization with seeds
+2027–2029 under the nominal protocol of Appendix B.2: full attention, uniform
+aggregation and an ordered-stencil MLP. Appendix G.4 compares them. The frozen
+model and these controls follow different protocols; do not mix their results.
 
 The checkpoints and the 1D Burgers data are attached to the
 [v0.1.0 release](https://github.com/Jinyoung-Jeong/attention-shock-capturing/releases/tag/v0.1.0);

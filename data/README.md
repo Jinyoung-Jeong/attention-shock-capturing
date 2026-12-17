@@ -6,5 +6,5 @@
 deterministically from the production configuration.
 
 Saved states represent cell averages. References at positive times average the
-Lax–Hopf solution at eight midpoints per cell. Higher-CFL training pairs are
-formed by integer temporal subsampling.
+Lax–Hopf solution at eight midpoints per cell. Pairs at larger nominal Courant
+numbers are formed by integer strides in time (Appendix B.2).
