@@ -22,42 +22,51 @@ ROOT = Path(__file__).resolve().parents[1]
 SMALL = {"d_model": 16, "heads": 4, "decoder_width": 16}
 
 
-def _flux(problem: str, model: torch.nn.Module, scale: float, intervention: str) -> torch.Tensor:
+def _flux_and_weights(problem: str, model: torch.nn.Module, scale: float, intervention: str) -> dict:
+    """Face fluxes and attention weights for a fixed state, per direction."""
     generator = torch.Generator().manual_seed(5)
     ratio = torch.full((2,), scale)
     if problem == "burgers_1d":
-        return model(torch.randn(2, 32, generator=generator), ratio, intervention=intervention)
+        flux, weights = model(torch.randn(2, 32, generator=generator), ratio,
+                              intervention=intervention, return_attention=True)
+        return {"flux": flux, "weights": weights}
     if problem == "shallow_water_1d":
         depth = 1.0 + 0.2 * torch.rand(2, 32, generator=generator)
         discharge = 0.1 * torch.randn(2, 32, generator=generator)
-        return model(torch.stack((depth, discharge), -1), ratio, intervention=intervention)
+        flux, weights = model(torch.stack((depth, discharge), -1), ratio,
+                              intervention=intervention, return_attention=True)
+        return {"flux": flux, "weights": weights}
     state = torch.randn(2, 8, 8, generator=generator)
-    fx, fy = model(state, ratio, ratio, torch.tensor([1.0, 0.6]), torch.tensor([0.0, 0.8]),
-                   intervention=intervention)
-    return torch.cat((fx.flatten(), fy.flatten()))
+    (fx, wx), (fy, wy) = model(state, ratio, ratio, torch.tensor([1.0, 0.6]), torch.tensor([0.0, 0.8]),
+                               intervention=intervention, return_attention=True)
+    return {"x flux": fx, "x weights": wx, "y flux": fy, "y weights": wy}
 
 
-def _depends_on_time_step(problem: str, intervention: str) -> bool:
+def _time_step_dependent(problem: str, intervention: str) -> list[str]:
+    """Outputs that change when the time step doubles with the state held fixed."""
     torch.manual_seed(13)
     model = build_model(problem, SMALL).eval()
     with torch.no_grad():
-        return not torch.equal(_flux(problem, model, 0.2, intervention), _flux(problem, model, 0.4, intervention))
+        small = _flux_and_weights(problem, model, 0.2, intervention)
+        large = _flux_and_weights(problem, model, 0.4, intervention)
+    return [name for name in small if not torch.equal(small[name], large[name])]
 
 
 @pytest.mark.parametrize("problem", ["burgers_1d", "shallow_water_1d", "burgers_2d"])
 def test_cfl_blind_full_removes_the_time_step_from_every_model(problem):
-    assert _depends_on_time_step(problem, "learned")
-    assert not _depends_on_time_step(problem, "cfl_blind_full")
+    names = list(_flux_and_weights(problem, build_model(problem, SMALL), 0.2, "learned"))
+    assert _time_step_dependent(problem, "learned") == names
+    assert _time_step_dependent(problem, "cfl_blind_full") == []
 
 
 @pytest.mark.parametrize("problem", ["burgers_1d", "shallow_water_1d"])
 def test_cfl_blind_already_removes_the_time_step_in_1d(problem):
-    assert not _depends_on_time_step(problem, "cfl_blind")
+    assert _time_step_dependent(problem, "cfl_blind") == []
 
 
 def test_2d_cfl_blind_keeps_its_released_partial_behaviour():
     # The released 2D diagnostics used this switch; keys and values still carry the time ratio.
-    assert _depends_on_time_step("burgers_2d", "cfl_blind")
+    assert _time_step_dependent("burgers_2d", "cfl_blind") == ["x flux", "x weights", "y flux", "y weights"]
 
 
 CONFIG = {"problem": "burgers_1d", "model": {"d_model": 32, "heads": 4},
@@ -112,12 +121,23 @@ def test_aggregation_refuses_results_filed_under_another_run(tmp_path):
     summary = folder / "summary.csv"
     summary.write_text("cfl\n1.6\n", encoding="utf-8")
     check_run_identity(summary, "burgers_1d", 2028)  # older runs have no record
-    (folder / "metadata.json").write_text(
-        json.dumps({"problem": "burgers_1d", "checkpoint_seed": 2027}), encoding="utf-8"
-    )
+
+    def record(**fields):
+        (folder / "metadata.json").write_text(json.dumps(
+            {"problem": "burgers_1d", "checkpoint_seed": 2027, "training_intervention": "learned",
+             "attention_intervention": "learned", **fields}), encoding="utf-8")
+
+    record()
     with pytest.raises(ValueError, match="seed 2027"):
         check_run_identity(summary, "burgers_1d", 2028)
     check_run_identity(summary, "burgers_1d", 2027)
+    with pytest.raises(ValueError, match="cfl_blind"):
+        check_run_identity(summary, "burgers_1d", 2027, variant="cfl_blind")
+    record(attention_intervention="cfl_blind")  # an inference-time change filed as a main run
+    with pytest.raises(ValueError, match="cfl_blind"):
+        check_run_identity(summary, "burgers_1d", 2027)
+    record(training_intervention="cfl_blind", attention_intervention="cfl_blind")
+    check_run_identity(summary, "burgers_1d", 2027, variant="cfl_blind")
 
 
 def _diagnose(monkeypatch, *arguments: str) -> None:

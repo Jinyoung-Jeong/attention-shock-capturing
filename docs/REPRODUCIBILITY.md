@@ -71,9 +71,10 @@ another model's results into a seed's run folder. It also stops when the output
 folder already holds diagnostics; pass `--overwrite` to replace them. Each
 diagnostics folder records the checkpoint's SHA-256, seed and training
 intervention in `metadata.json`, as each evaluation folder does, and
-`scripts/aggregate.py` refuses results whose record names another problem or
-seed than their folder. `interventions.csv` reports both `cfl_blind` and
-`cfl_blind_full`; the [results index](../results/INDEX.md) explains the difference.
+`scripts/aggregate.py` refuses results whose record names another problem,
+seed or intervention than their folder. `interventions.csv` reports both
+`cfl_blind` and `cfl_blind_full`; the [results index](../results/INDEX.md)
+explains the difference.
 
 This uses the public diagnostic implementation and production test data; it is
 not a rerun of the original paper's entire evaluation protocol.

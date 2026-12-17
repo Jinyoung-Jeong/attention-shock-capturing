@@ -78,8 +78,14 @@ def evaluation_label(config: dict, attention_intervention: str, training_interve
     return f"Retrained ablation: {name}" if retrained else f"Inference-time intervention: {name}"
 
 
-def check_run_identity(result: str | Path, problem: str, seed: int) -> None:
-    """Refuse results whose recorded checkpoint does not belong to the run folder they are in."""
+def check_run_identity(result: str | Path, problem: str, seed: int, variant: str = "main") -> None:
+    """Refuse results whose record does not belong to the run folder they are in.
+
+    The folder gives the problem, the seed and the variant (``main`` or a retrained
+    ablation such as ``cfl_blind``). Where ``metadata.json`` records the checkpoint's
+    problem and seed, or the training and evaluation interventions, each must match.
+    Results written before these records existed carry no ``metadata.json`` and pass.
+    """
     metadata = Path(result).parent / "metadata.json"
     if not metadata.exists():
         return
@@ -90,3 +96,8 @@ def check_run_identity(result: str | Path, problem: str, seed: int) -> None:
         raise ValueError(
             f"{result}: results of {recorded_problem}, seed {recorded_seed}, sit in the folder of {problem}, seed {seed}"
         )
+    expected = "learned" if variant == "main" else variant
+    for field in ("training_intervention", "attention_intervention"):
+        value = record.get(field)
+        if value is not None and value != expected:
+            raise ValueError(f"{result}: {field} is {value!r}, but the folder holds the {variant!r} runs")

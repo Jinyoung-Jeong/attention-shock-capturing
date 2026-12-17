@@ -36,7 +36,7 @@ jobs:
           python -m pip install -e ".[dev]"
 
       - name: Study checks
-        run: python -B study/verify.py
+        run: python -I -B study/verify.py
 
       - name: Unit tests
         run: python -m pytest -q
@@ -45,4 +45,7 @@ jobs:
         run: python scripts/smoke_test.py
 
       - name: Replay the stored rollout histories
-        run: python -B study/history/replay.py --all
+        run: python -I -B study/history/replay.py --all
+
+      - name: Classical convergence values
+        run: python -I -B scripts/validate_classical_convergence.py --check
