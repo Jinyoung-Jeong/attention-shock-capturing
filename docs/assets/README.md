@@ -30,12 +30,18 @@ shown on the research page before the video plays.
 rendered at 300 dpi from the manuscript PDF and cropped to the figure.
 `figure-02.svg` and `figure-04.svg` are the authors' vector files of Figures 2
 and 4. Their plotted data, panel labels and appearance have not been changed.
-The repository's source-code license does not determine the paper's
-publication license.
+The research page shows single panels by cropping the unchanged files with CSS;
+`social-card.png` (the link-preview image) places a rendering of panel (a) of
+Figure 2 beside the study title. The repository's source-code license does not
+determine the paper's publication license.
 
 ## Fonts and page
 
 The locally served Hanken Grotesk and Newsreader fonts come from Google Fonts
-and keep their SIL Open Font License files. Local fonts keep the research page
-independent of third-party font requests. The static page needs no JavaScript,
-analytics or application server.
+and keep their SIL Open Font License files. They are served as WOFF2 files
+converted from the original TTF files without other changes. Local fonts keep
+the research page independent of third-party font requests. The static page
+needs no JavaScript, analytics or application server.
+
+`favicon.svg`, `favicon-32.png` and `apple-touch-icon.png` show a rarefaction
+ramp followed by a shock drop.

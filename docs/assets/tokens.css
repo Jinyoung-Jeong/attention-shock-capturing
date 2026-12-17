@@ -21,8 +21,8 @@
   --space-xl: 2rem;
   --space-2xl: 3rem;
   --space-3xl: 4rem;
-  --space-section: 8rem;
-  --space-wide: 10rem;
+  --space-section: clamp(4.5rem, 8vw, 7rem);
+  --space-wide: clamp(5rem, 9vw, 8rem);
   --container: 1392px;
   --gutter: clamp(1.25rem, 4.5vw, 4rem);
   --text-display: clamp(3rem, 4.6vw, 4.75rem);
