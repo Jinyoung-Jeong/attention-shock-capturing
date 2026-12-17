@@ -51,8 +51,7 @@ are supplied author figures, copied without redrawing or changing their data.
 |---|---|---|
 | Conservative learned-flux implementation | [`src/transport_attention_fv/`](../src/transport_attention_fv) | Public model and finite-volume machinery |
 | Original frozen 1D model | [`checkpoints/samples/burgers_1d_frozen_paper.pt`](../checkpoints/samples/burgers_1d_frozen_paper.pt) | Inference from the converted original checkpoint |
-| General diagnostics on that checkpoint | [Frozen-model command](REPRODUCIBILITY.md#attention-and-physical-diagnostics) | Public diagnostics on production test data; not the complete current interaction protocol |
-| Three-seed benchmark and controls | [Reproduction guide](REPRODUCIBILITY.md), [release assets](RELEASE_ASSETS.md), [CSV index](../results/INDEX.md) | The earlier benchmark release, including 2D scalar Burgers and shallow-water extensions |
+| Trained models and controls (Appendices B.3 and G) | [Reproduction guide](REPRODUCIBILITY.md#4-trained-models-appendices-b3-and-g), [release assets](RELEASE_ASSETS.md) | Retraining commands and the released checkpoints of the separately trained models |
 | Interaction data, Fig. 1–12 and Tables I–XXV | [Data and code index](../study/README.md) | Numerical inputs, data checks and optional replay paths |
 | Calibration, including rejected windows | [Appendix C](../study/metrology/README.md) | Synthetic and reference gates, original search settings and selected-profile fits |
 | Intervention signs and perturbation responses | [Motion](../study/motion/README.md) and [responses](../study/response/README.md) | Joint intervals, response scores and the Table XX rounding note |
@@ -83,8 +82,8 @@ python -I -B study/verify.py
 This checks the SHA-256 of every file and recomputes the measurements behind
 the figures and tables without loading a model. To check the installed package
 on the CPU, follow [installation](../README.md#installation) and run
-`python scripts/smoke_test.py`. That check uses the three primary sample
-checkpoints of the earlier benchmark, not the frozen model of this study; to
-rerun the frozen model, use [the replay](../study/history/README.md#optional-model-replay).
+`python scripts/smoke_test.py`. That check advances one step with the frozen
+model and with a separately trained model; to rerun the 36 histories, use
+[the replay](../study/history/README.md#optional-model-replay).
 
-[Repository](../README.md) | [Reproduction guide](REPRODUCIBILITY.md) | [Result index](../results/INDEX.md)
+[Repository](../README.md) | [Reproduction guide](REPRODUCIBILITY.md) | [Study index](../study/README.md)

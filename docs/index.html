@@ -92,17 +92,17 @@
 
     <section id="reproduce" class="reproduction" aria-labelledby="reproduce-title">
       <div class="container">
-        <div class="section-head"><h2 id="reproduce-title">Code and<br>released models.</h2><p>The original frozen model and the separately trained three-seed models follow different protocols; do not mix them.</p></div>
+        <div class="section-head"><h2 id="reproduce-title">Code and<br>released models.</h2><p>The original frozen model and the separately trained models of Appendices B.3 and G follow different protocols; do not mix them.</p></div>
         <div class="paths">
           <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/study/README.md"><span>Stored study data</span><strong>Recompute the tables and figure inputs</strong><code>python -I -B study/verify.py</code></a>
           <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/study/history/README.md"><span>Original frozen model</span><strong>Rerun the 36 histories</strong><code>python -I -B study/history/replay.py --all</code></a>
           <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing#installation"><span>Check installation</span><strong>Run the CPU smoke check</strong><code>python scripts/smoke_test.py</code></a>
-          <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/REPRODUCIBILITY.md"><span>Earlier benchmark</span><strong>Evaluate released models</strong><span>Data, selected checkpoints and configurations.</span></a>
+          <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/REPRODUCIBILITY.md#4-trained-models-appendices-b3-and-g"><span>Trained models</span><strong>Retrain the controls</strong><span>Training data, checkpoints and commands.</span></a>
         </div>
         <div class="release-note">
-          <p><strong>Released:</strong> the model and finite-volume code, the earlier three-seed benchmark with its results, the original frozen checkpoint, and this study's stored histories, front measurements, perturbation probes and numerical checks, mapped to the paper in the <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/study/README.md">study guide</a>.</p>
+          <p><strong>Released:</strong> the model and finite-volume code, the original frozen checkpoint, the separately trained models with their training data, and this study's stored histories, front measurements, perturbation probes and numerical checks, mapped to the paper in the <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/study/README.md">study guide</a>.</p>
           <p><strong>Not included:</strong> scripts that redraw every typeset figure, a refit of the two-affine front extraction, new timing measurements (the recorded GPU and CPU timings are included) and the original training run.</p>
-          <div class="actions"><a class="button" href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/RESEARCH_OVERVIEW.md#study-to-code-map">Study-to-code map</a><a class="text-link" href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/results/INDEX.md">Earlier benchmark results (v0.1.0)</a></div>
+          <div class="actions"><a class="button" href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/RESEARCH_OVERVIEW.md#study-to-code-map">Study-to-code map</a><a class="text-link" href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/REPRODUCIBILITY.md">Reproduction guide</a></div>
         </div>
       </div>
     </section>
@@ -110,7 +110,7 @@
   <footer class="container footer">
     <p class="study-title">Linking State Transport to Shock Motion Using a Conservative Learned Flux</p>
     <p>Jinyoung Jeong, Joseph B. Choi, Xinlun Cheng, H.&nbsp;S.&nbsp;Udaykumar, Sanghun Choi, Stephen S. Baek</p>
-    <div><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/CITATION.cff">Software citation</a><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/LICENSE">Code license</a><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/LICENSE-DATA.md">Data license</a><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/LEGACY_OVERVIEW.md">Earlier benchmark</a></div>
+    <div><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/CITATION.cff">Software citation</a><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/LICENSE">Code license</a><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/LICENSE-DATA.md">Data license</a><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/REPRODUCIBILITY.md">Reproduction guide</a></div>
   </footer>
 </body>
 </html>

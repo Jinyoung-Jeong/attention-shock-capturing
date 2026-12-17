@@ -14,7 +14,7 @@ python -I -B study/history/check_inputs.py --export figure7.csv
 
 The first check verifies [36 SHA-256 digests](COMPLETE.json), rebuilds the initial field, time grid and reference cell averages using the periodic Hopf–Lax formula, then compares completion masks, mean drift and final normalized RMS errors with [rollouts.csv](rollouts.csv). Case 5, target 1.6, zero context first fails at index 20. All 36 unmodified trajectories complete. A completed calculation can still have large errors.
 
-The second check reconstructs the 512 fields of the transport-distance study from seed 42 onward, keeps a maximum initial speed of at least 0.3 and compares the first 256 with [the fixed ensemble](../benchmarks/ensemble_L1_original_fields.npz). Figure 7 shows the first three of these 512 fields; they are not samples of the earlier benchmark's validation split. The optional CSV records their sample coordinates and heights. These examples illustrate the generation rule. The original online training sample identities and initial random state are unavailable. The fixed ensemble also served in development.
+The second check reconstructs the 512 fields of the transport-distance study from seed 42 onward, keeps a maximum initial speed of at least 0.3 and compares the first 256 with [the fixed ensemble](../benchmarks/ensemble_L1_original_fields.npz). Figure 7 shows the first three of these 512 fields; they are not samples of the validation split of the released 1D datasets. The optional CSV records their sample coordinates and heights. These examples illustrate the generation rule. The original online training sample identities and initial random state are unavailable. The fixed ensemble also served in development.
 
 ## Read one archive
 

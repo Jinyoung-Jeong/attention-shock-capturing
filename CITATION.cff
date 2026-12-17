@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: "attention-shock-capturing: a conservative learned flux and the data of a rarefaction–shock interaction study"
-message: "If you use this code or data, please cite it using these metadata and the related works listed below. The code is released under the MIT License; the data, result tables and model checkpoints are released under CC BY 4.0 (LICENSE-DATA.md)."
+message: "If you use this code or data, please cite it using these metadata and the related work listed below. The code is released under the MIT License; the data, result tables and model checkpoints are released under CC BY 4.0 (LICENSE-DATA.md)."
 type: software
 authors:
   - family-names: Jeong
@@ -27,27 +27,6 @@ keywords:
   - attention
   - finite volume
 references:
-  - type: article
-    title: "Attention Is All You Need (to Avoid Spurious Oscillations)"
-    authors:
-      - family-names: Jeong
-        given-names: Jinyoung
-      - family-names: Choi
-        given-names: Joseph B.
-      - family-names: Cheng
-        given-names: Xinlun
-      - family-names: Udaykumar
-        given-names: H. S.
-      - family-names: Choi
-        given-names: Sanghun
-      - family-names: Baek
-        given-names: Stephen S.
-    year: 2026
-    status: preprint
-    url: "https://arxiv.org/abs/2609.13531"
-    identifiers:
-      - type: other
-        value: "arXiv:2609.13531"
   - type: article
     title: "Linking State Transport to Shock Motion Using a Conservative Learned Flux"
     authors:

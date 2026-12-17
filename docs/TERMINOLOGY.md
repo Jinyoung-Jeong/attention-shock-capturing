@@ -1,7 +1,7 @@
 # Manuscript terminology
 
-Public names follow the manuscripts. The first table uses the method paper's terms
-([arXiv:2609.13531](https://arxiv.org/abs/2609.13531)).
+Public names follow the manuscript. The first table lists the terms of the
+model; the second adds those of the interaction study.
 
 | Public term or identifier | Meaning |
 |---|---|

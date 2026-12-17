@@ -17,7 +17,7 @@ from transport_attention_fv.utils import load_tensor_file
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("problem", ["burgers_1d", "burgers_2d", "shallow_water_1d"])
+@pytest.mark.parametrize("problem", ["burgers_1d"])  # the study's sample; other problems are in release v0.1.0
 def test_released_checkpoint_evaluates_without_training_metadata(tmp_path, problem):
     config_path = ROOT / "configs/production" / f"{problem}.yaml"
     config = yaml.safe_load(config_path.read_text())

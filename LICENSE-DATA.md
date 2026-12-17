@@ -7,8 +7,8 @@ Creative Commons Attribution 4.0 International License (CC BY 4.0):
 
 This covers
 
-- the stored data and records in `study/`, `data/` and `results/` (CSV, JSON,
-  NPZ and PT files),
+- the stored data and records in `study/` and `data/` (CSV, JSON, NPZ and PT
+  files),
 - the model checkpoints in `checkpoints/`,
 - the datasets and checkpoints attached to the repository's releases.
 

@@ -1,6 +1,5 @@
 # Linking State Transport to Shock Motion Using a Conservative Learned Flux
 
-[![Method preprint: arXiv 2609.13531](https://img.shields.io/badge/method%20preprint-arXiv%3A2609.13531-b31b1b.svg)](https://arxiv.org/abs/2609.13531)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/Data-CC%20BY%204.0-lightgrey.svg)](LICENSE-DATA.md)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](#quick-start)
@@ -8,7 +7,7 @@
 
 **How does an incoming rarefaction change a shock's motion?** In the inviscid Burgers equation, a shock travels at the mean of the states immediately to its left and right. We follow those states with a frozen conservative learned flux, change how it weights neighboring cells, and test whether the resulting changes in the states explain the shift in the shock's trajectory.
 
-[Quick start](#quick-start) · [Findings](#at-a-glance) · [Reproduce the paper](#reproduce-the-paper) · [Research page](https://jinyoung-jeong.github.io/attention-shock-capturing/) · [Series](#part-of-a-series)
+[Quick start](#quick-start) · [Findings](#at-a-glance) · [Reproduce the paper](#reproduce-the-paper) · [Research page](https://jinyoung-jeong.github.io/attention-shock-capturing/)
 
 <p align="center">
   <img src="docs/assets/interaction-case9.gif" width="900" alt="Rarefaction–shock interaction, Case 9 at target Courant number 1.6. Left: velocity near the shock for the exact entropy solution, the learned flux and the same model with uniform attention weights. Right: the fitted states on either side of the front and the front's departure from its initial straight path, against the exact solution.">
@@ -83,7 +82,7 @@ cd attention-shock-capturing
 python -m venv .venv
 source .venv/bin/activate              # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
-python scripts/smoke_test.py           # CPU check with the earlier benchmark's sample models
+python scripts/smoke_test.py           # CPU check with the frozen model and a trained 1D model
 ```
 
 The package needs Python 3.10+ and PyTorch 2.14 or later (below 3). Use a matching CUDA build for GPU runs; on a CPU-only machine, install PyTorch from its CPU index first (`python -m pip install torch --index-url https://download.pytorch.org/whl/cpu`). The [recorded environment](environment/EXPERIMENT_ENVIRONMENT.md) lists the versions used for the reported runs.
@@ -95,7 +94,7 @@ The package needs Python 3.10+ and PyTorch 2.14 or later (below 3). Use a matchi
 | Burgers problem, interaction family and exact reference (Sec. 2, Eqs. 1–3, Table I, Appendix A.1) | `reference` in [`study/history/check_history.py`](study/history/check_history.py): exact cell averages from differences of the periodic Hopf–Lax potential at cell edges, stored with each [history](study/history/README.md). (The package's `InviscidBurgers1D.lax_hopf_cell_average` averages the pointwise solution at eight midpoints per cell, the training-target construction of Appendix B.2; it is not the interaction reference.) |
 | Conservative update and transport scale (Sec. 3.1, Eqs. 4–10) | `conservative_update_1d` in [`numerics.py`](src/transport_attention_fv/numerics.py); features in [`models.py`](src/transport_attention_fv/models.py) |
 | Features, attention and decoder (Sec. 3.2, Eqs. 11–19, Fig. 1, Appendix B.1) | `BurgersFaceAttention1D` and `MultiHeadFaceAttention` in [`models.py`](src/transport_attention_fv/models.py); frozen checkpoint [`burgers_1d_frozen_paper.pt`](checkpoints/samples/burgers_1d_frozen_paper.pt) |
-| Training distribution, loss and schedule (Sec. 3.3, Appendix B.2, Eqs. B1–B5, Fig. 7) | Point-sampled top hats of Eq. (B1): `draw` in [`check_benchmarks.py`](study/benchmarks/check_benchmarks.py), which [`check_inputs.py`](study/history/check_inputs.py) uses for Fig. 7 and the 512 diagnostic fields; `gradient_weighted_mse`, `rollout_loss` in [`training.py`](src/transport_attention_fv/training.py). The package's `periodic_top_hats_1d` in [`initial_conditions.py`](src/transport_attention_fv/initial_conditions.py) integrates the top hats over each cell and generates the earlier benchmark's fields. |
+| Training distribution, loss and schedule (Sec. 3.3, Appendix B.2, Eqs. B1–B5, Fig. 7) | Point-sampled top hats of Eq. (B1): `draw` in [`check_benchmarks.py`](study/benchmarks/check_benchmarks.py), which [`check_inputs.py`](study/history/check_inputs.py) uses for Fig. 7 and the 512 diagnostic fields; `gradient_weighted_mse`, `rollout_loss` in [`training.py`](src/transport_attention_fv/training.py). The package's `periodic_top_hats_1d` in [`initial_conditions.py`](src/transport_attention_fv/initial_conditions.py) integrates the top hats over each cell and generates the released 1D datasets used by the separately trained models. |
 | Numerical diagnostics (Sec. 3.4, Tables II–III; Appendix F, Tables XII–XIII and XVI, Figs. 9–10) | [`study/benchmarks/`](study/benchmarks/README.md) |
 | Front and adjacent-state measurement (Sec. 4.1, Appendix C) | [`study/metrology/`](study/metrology/README.md), [`study/motion/`](study/motion/README.md) |
 | State changes and front motion (Sec. 5.1, Fig. 2, Appendix D.1, Table IV) | [`study/transport/`](study/transport/README.md), [`study/history/`](study/history/README.md) |
@@ -120,7 +119,7 @@ python scripts/generate_data.py --config configs/production/burgers_1d.yaml --de
 python scripts/train.py --config configs/production/burgers_1d.yaml --seed 2027 --device cuda:0
 ```
 
-This is the nominal protocol of Appendix B.2; Appendix B.3 uses seeds 2027–2029. Both scripts use `--device cuda:0` unless told otherwise. The original model's random seed and training draws were not recorded, so retraining gives a new model, not the frozen one. The [reproduction guide](docs/REPRODUCIBILITY.md#3-regenerate-and-retrain--optional-full-reproduction) covers evaluation, the trained controls and the earlier benchmark.
+This is the nominal protocol of Appendix B.2; Appendix B.3 uses seeds 2027–2029. Both scripts use `--device cuda:0` unless told otherwise. The original model's random seed and training draws were not recorded, so retraining gives a new model, not the frozen one. The [reproduction guide](docs/REPRODUCIBILITY.md#4-trained-models-appendices-b3-and-g) covers the trained controls of Appendix G and the released checkpoints.
 
 ## Data
 
@@ -129,19 +128,6 @@ This is the nominal protocol of Appendix B.2; Appendix B.3 uses seeds 2027–202
 ## Scope
 
 The flux is a surrogate trained at one resolution and studied at fixed grids and time steps. Mass is conserved to rounding error, but convergence under refinement is not established, the update is not total-variation diminishing, and one of 256 random fields fails at target 1.6. Attention weights describe how candidate cells are combined; flux responses are measured separately.
-
-## Part of a series
-
-This repository holds two studies of the same learned flux, each asking a different question.
-
-| Study | Question | Material |
-|---|---|---|
-| *Attention Is All You Need (to Avoid Spurious Oscillations)*, [arXiv:2609.13531](https://arxiv.org/abs/2609.13531) | Can a CFL-conditioned attention flux keep shocks sharp in single-stage updates at large time steps? | [Release v0.1.0](https://github.com/Jinyoung-Jeong/attention-shock-capturing/releases/tag/v0.1.0), [overview](docs/LEGACY_OVERVIEW.md) |
-| *Linking State Transport to Shock Motion Using a Conservative Learned Flux* (this study) | How do states carried by surrounding waves reach a shock and change its motion? | [`study/`](study/README.md) |
-
-A companion numerical-analysis study of the same frozen flux is in preparation.
-
-The first study asks whether the flux works; this one uses the frozen flux as an instrument for the physics of shock motion. Their protocols differ, and the three-seed benchmark models are not interchangeable with the frozen model studied here.
 
 ## Repository map
 
@@ -154,18 +140,17 @@ study/                       interaction data and the checks behind the tables a
   response/                  local perturbation responses, attention–response pairs, controls
   benchmarks/                standard waves, amplification, energy, classical comparisons, cost
   verify.py                  file hashes and the eight data checks
-src/transport_attention_fv/  model, equations, finite-volume update, training and evaluation
-checkpoints/samples/         frozen model of this study and samples of the earlier benchmark
-configs/, scripts/           training, evaluation and diagnostics
-data/samples/                small trajectories for the smoke test
-results/                     results of the earlier benchmark (v0.1.0)
-docs/                        research page, reproduction guide, terminology, earlier overview
+src/transport_attention_fv/  model, equations, finite-volume update and training
+checkpoints/samples/         frozen model of this study and one separately trained 1D model
+configs/, scripts/           data generation, training and the smoke test
+data/samples/                a small 1D trajectory for the smoke test
+docs/                        research page, reproduction guide, terminology
 tests/                       unit and release tests
 ```
 
 ## Citation and license
 
-Please cite this repository with the metadata in [`CITATION.cff`](CITATION.cff); the method is described in arXiv:2609.13531. Citation details for the interaction study will be added when it is published.
+Please cite this repository with the metadata in [`CITATION.cff`](CITATION.cff). Citation details for the interaction study will be added when it is published.
 
 Authors: Jinyoung Jeong, Joseph B. Choi, Xinlun Cheng, H. S. Udaykumar, Sanghun Choi and Stephen S. Baek.
 

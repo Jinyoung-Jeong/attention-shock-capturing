@@ -44,7 +44,7 @@ The manifest verifies the listed bytes. Use a checksum from a trusted channel to
 - Archive indices start at zero. The 216 six-arm trajectories include one failed zero-context control. The 216 local perturbation probes are a different population. Do not remove failures from the denominators.
 - The supplied time ratio λ = Δt/Δx and the requested Courant number have different meanings. In an input-scale intervention only the former changes **inside the model**. The actual update remains on the assigned time grid.
 - In Table XX the recorded Full adjacent-state error is 0.015690. Recomputed as the median over the 35 seed–case pairs of each pair's median over its jointly accepted frames, it is 0.0156894914490718, which rounds directly to 0.015689. The archive retains both the display and its supporting values. The 34/35 and 33/35 comparisons are unchanged.
-- The package supports numerical checks and figure inputs. It does not regenerate every typeset figure, refit the two-affine extraction, re-measure the recorded device timings (the timing records are included) or reproduce the original training process. The earlier [benchmark release](../docs/LEGACY_OVERVIEW.md) uses separate models and protocols.
+- The package supports numerical checks and figure inputs. It does not regenerate every typeset figure, refit the two-affine extraction, re-measure the recorded device timings (the timing records are included) or reproduce the original training process.
 
 ## Verification scope
 

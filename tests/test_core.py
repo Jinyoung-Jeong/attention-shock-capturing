@@ -167,7 +167,7 @@ def test_every_config_reaches_one_common_terminal_frame():
 def test_primary_configs_preserve_the_paper_flux_head_design():
     root = Path(__file__).resolve().parents[1]
     for mode in ("smoke", "production"):
-        for problem in ("burgers_1d", "burgers_2d", "shallow_water_1d"):
+        for problem in ("burgers_1d",):  # the study's configuration; the others are in release v0.1.0
             config = yaml.safe_load((root / "configs" / mode / f"{problem}.yaml").read_text(encoding="utf-8"))
             assert config["model"]["query_skip"] is True
             assert config["model"]["consistent_flux"] is False

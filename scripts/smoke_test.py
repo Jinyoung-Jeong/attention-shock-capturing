@@ -11,7 +11,8 @@ from transport_attention_fv.utils import load_tensor_file
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PROBLEMS = ("burgers_1d", "burgers_2d", "shallow_water_1d")
+# The frozen model of the interaction study and one separately trained 1D model.
+CHECKPOINTS = ("burgers_1d_frozen_paper", "burgers_1d_seed_2027")
 
 
 def _load_yaml(path: Path) -> dict:
@@ -19,59 +20,31 @@ def _load_yaml(path: Path) -> dict:
         return yaml.safe_load(handle)
 
 
-def _conserved_sum(problem: str, state: torch.Tensor) -> torch.Tensor:
-    if problem == "burgers_2d":
-        return state.sum(dim=(-2, -1))
-    if problem == "shallow_water_1d":
-        return state.sum(dim=-2)
-    return state.sum(dim=-1)
+def run_checkpoint(name: str) -> None:
+    config = _load_yaml(ROOT / "configs" / "production" / "burgers_1d.yaml")
+    sample = load_tensor_file(ROOT / "data" / "samples" / "burgers_1d.pt", map_location="cpu")
+    checkpoint = load_tensor_file(ROOT / "checkpoints" / "samples" / f"{name}.pt", map_location="cpu")
 
-
-def run_problem(problem: str) -> None:
-    config = _load_yaml(ROOT / "configs" / "production" / f"{problem}.yaml")
-    sample = load_tensor_file(
-        ROOT / "data" / "samples" / f"{problem}.pt",
-        map_location="cpu",
-    )
-    checkpoint = load_tensor_file(
-        ROOT / "checkpoints" / "samples" / f"{problem}_seed_2027.pt",
-        map_location="cpu",
-    )
-
-    model = build_model(problem, config["model"])
+    model = build_model("burgers_1d", config["model"])
     model.load_state_dict(checkpoint["model"])
     model.eval()
 
     state = sample["states"][:, 0]
-    dt = sample["dt_base"]
-    batch = {key: value for key, value in sample.get("parameters", {}).items()}
-
     with torch.no_grad():
-        prediction = advance_model(problem, model, state, dt, batch)
+        prediction = advance_model("burgers_1d", model, state, sample["dt_base"], {})
 
     if not torch.isfinite(prediction).all():
-        raise RuntimeError(f"{problem}: non-finite prediction")
-    before = _conserved_sum(problem, state)
-    after = _conserved_sum(problem, prediction)
-    conservation_error = float((after - before).abs().max())
+        raise RuntimeError(f"{name}: non-finite prediction")
+    conservation_error = float((prediction.sum(dim=-1) - state.sum(dim=-1)).abs().max())
     if conservation_error > 1.0e-4:
-        raise RuntimeError(
-            f"{problem}: total-sum conservation error {conservation_error:.3e}"
-        )
-    if problem == "shallow_water_1d" and float(prediction[..., 0].min()) <= 0.0:
-        raise RuntimeError("shallow_water_1d: non-positive depth")
-
-    target = sample["states"][:, 1]
-    l2 = float(torch.sqrt(torch.mean((prediction - target) ** 2)))
-    print(
-        f"{problem}: OK (one-step L2={l2:.6e}, "
-        f"conservation={conservation_error:.3e})"
-    )
+        raise RuntimeError(f"{name}: total-sum conservation error {conservation_error:.3e}")
+    l2 = float(torch.sqrt(torch.mean((prediction - sample["states"][:, 1]) ** 2)))
+    print(f"{name}: OK (one-step L2={l2:.6e}, conservation={conservation_error:.3e})")
 
 
 def main() -> None:
-    for problem in PROBLEMS:
-        run_problem(problem)
+    for name in CHECKPOINTS:
+        run_checkpoint(name)
     print("smoke test: PASS")
 
 
