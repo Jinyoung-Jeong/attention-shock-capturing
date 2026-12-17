@@ -3,72 +3,123 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="State transport and shock motion with a conservative learned flux: representative evidence, limitations, and reproduction code.">
-  <title>State transport and shock motion</title>
+  <title>Linking State Transport to Shock Motion · Jeong et al.</title>
+  <meta name="description" content="How transported states move a shock: rarefaction–shock interactions in the one-dimensional inviscid Burgers equation, read through a conservative learned flux. Manuscript under review; code and released models.">
+  <link rel="canonical" href="https://jinyoung-jeong.github.io/attention-shock-capturing/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Jinyoung Jeong">
+  <meta property="og:title" content="Linking State Transport to Shock Motion Using a Conservative Learned Flux">
+  <meta property="og:description" content="How do transported states move a shock? Rarefaction–shock interactions in 1D inviscid Burgers, read through a conservative learned flux. Manuscript under review.">
+  <meta property="og:url" content="https://jinyoung-jeong.github.io/attention-shock-capturing/">
+  <meta property="og:image" content="https://jinyoung-jeong.github.io/attention-shock-capturing/assets/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Study title and authors beside the rarefaction-arrival panel: grey characteristics reach the shock path, and the learned trajectory follows the reference.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/font-4.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/font-3.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="assets/fonts.css">
   <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to research</a>
   <header class="mast container">
     <a class="wordmark" href="#main">State transport / shock motion</a>
-    <nav aria-label="Main navigation"><a href="#evidence">Findings</a><a href="#reproduce">Reproduce</a><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing">Repository</a></nav>
+    <nav aria-label="Main navigation"><a href="#evidence">Findings</a><a href="#reproduce">Code</a><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing">Repository</a></nav>
   </header>
   <main id="main">
     <section class="hero container" aria-labelledby="question">
       <div class="hero-copy">
+        <p class="eyebrow">Manuscript under review · Part 2 of a series</p>
         <h1 id="question">How does transported information move shocks?</h1>
         <p class="lead">A conservative learned flux probes one-dimensional inviscid Burgers shock interactions.</p>
-        <div class="actions"><a class="button" href="#reproduce">Find reproduction code</a><a class="text-link" href="#evidence">Read the findings</a></div>
+        <div class="paper">
+          <p class="paper-title">Linking State Transport to Shock Motion Using a Conservative Learned Flux</p>
+          <p class="paper-authors">Jinyoung Jeong, Joseph B. Choi, Xinlun Cheng, H.&nbsp;S.&nbsp;Udaykumar, Sanghun Choi, Stephen S. Baek</p>
+        </div>
+        <div class="actions"><a class="button" href="#evidence">Read the findings</a><a class="text-link" href="#reproduce">Code and released models</a></div>
       </div>
       <figure class="hero-figure">
-        <a href="assets/figure-02.svg" aria-label="Open the full rarefaction and shock motion figure"><img src="assets/figure-02.svg" width="960" height="760" alt="Four plots compare rarefaction arrival, adjacent states, speed and departure from the initial shock trajectory. Blue learned curves closely follow black reference curves."></a>
-        <figcaption>Figure 2. A rarefaction reaches the shock; its adjacent states and motion change.</figcaption>
+        <a href="assets/figure-02.svg" aria-label="Open the full four-panel figure"><span class="panel panel-a"><img src="assets/figure-02.svg" width="964" height="714" alt="Panel (a), rarefaction arrival: shock position against time scaled by the first-arrival time. Grey characteristics of the rarefaction fan reach the shock path at the first arrival, and the blue learned-flux trajectory follows the black dashed reference."></span></a>
+        <figcaption>Characteristics from the rarefaction (grey) reach the shock at the first arrival; the learned trajectory (blue) follows the reference (dashed). Panel (a) of manuscript Fig. 2.</figcaption>
       </figure>
     </section>
-    <section id="evidence" class="section container" aria-labelledby="evidence-title">
-      <div class="section-head"><h2 id="evidence-title">From arriving states<br>to a moving front.</h2><p>The physical reference joins characteristics to the Rankine–Hugoniot relation.</p></div>
-      <ol class="ledger">
-        <li><span class="step">01</span><h3>State transport</h3><p>Surrounding states travel along characteristics toward the shock.</p></li>
-        <li><span class="step">02</span><h3>Adjacent states</h3><p>Rarefaction arrival changes the states on either side of the front.</p></li>
-        <li><span class="step">03</span><h3>Shock motion</h3><p>The changed states set the reference speed. Compare the learned trajectory against it.</p></li>
+
+    <section class="series container" aria-labelledby="series-title">
+      <h2 id="series-title">Part of a two-study series.</h2>
+      <ol class="series-list">
+        <li><span class="step">Part 1</span><p><a href="https://arxiv.org/abs/2609.13531"><cite>Attention Is All You Need (to Avoid Spurious Oscillations)</cite></a> introduces the CFL-conditioned attention flux: a learned flux for a conservative finite-volume scheme that selects upstream information according to the transport a time step requires. Preprint, arXiv:2609.13531.</p></li>
+        <li><span class="step">Part 2</span><p><cite>Linking State Transport to Shock Motion Using a Conservative Learned Flux</cite> studies a frozen model of that flux to ask how transported states move a shock. This page; manuscript under review.</p></li>
       </ol>
+      <p class="caption">Both studies share one repository and its code.</p>
     </section>
-    <section class="band" aria-labelledby="intervention-title">
+
+    <section id="evidence" class="section container" aria-labelledby="evidence-title">
+      <div class="section-head"><h2 id="evidence-title">From arriving states<br>to a moving front.</h2><p>Characteristics and the Rankine–Hugoniot relation give the physical reference. The learned calculation is compared with it step by step.</p></div>
+      <ol class="ledger">
+        <li><span class="step">01</span><h3>State transport</h3><p>Surrounding states travel along characteristics toward the shock. <span class="panel-ref">Panel (a)</span></p></li>
+        <li><span class="step">02</span><h3>Adjacent states</h3><p>Rarefaction arrival changes the states on either side of the front. <span class="panel-ref">Panel (b)</span></p></li>
+        <li><span class="step">03</span><h3>Shock motion</h3><p>The changed states set the reference speed, and the learned trajectory is compared against it. <span class="panel-ref">Panels (c) and (d)</span></p></li>
+      </ol>
+      <figure class="evidence-figure">
+        <div class="panel-grid">
+          <a class="panel panel-a" href="assets/figure-02.svg"><img loading="lazy" src="assets/figure-02.svg" width="964" height="714" alt="Panel (a), rarefaction arrival: grey characteristics of the rarefaction fan reach the shock path at the first arrival; the learned-flux trajectory follows the reference."></a>
+          <a class="panel panel-b" href="assets/figure-02.svg"><img loading="lazy" src="assets/figure-02.svg" width="964" height="714" alt="Panel (b), states adjacent to the front: the left state stays near 0.75 until the arrival and then falls toward 0.45, while the right state stays near minus 0.25. Learned values fluctuate around the reference."></a>
+          <a class="panel panel-c" href="assets/figure-02.svg"><img loading="lazy" src="assets/figure-02.svg" width="964" height="714" alt="Panel (c), front speed from tracked positions: about 0.25 before the arrival, then decreasing to about 0.11 by twice the arrival time. The learned speed follows the reference with fluctuations."></a>
+          <a class="panel panel-d" href="assets/figure-02.svg"><img loading="lazy" src="assets/figure-02.svg" width="964" height="714" alt="Panel (d), departure from the initial straight path in cells: near zero before the arrival, then decreasing to below minus 2.5 cells by twice the arrival time. The learned departure follows the reference closely."></a>
+        </div>
+        <figcaption>Rarefaction–shock interaction at target Courant number 1.6, from an initial shock velocity of 0.25, an initial jump of 1 and an initial separation of 1/16. Learned flux in blue, reference dashed; time is scaled by the first-arrival time <i>t</i><sub><i>a</i></sub>. Manuscript Fig. 2; select a panel to open the full figure.</figcaption>
+      </figure>
+    </section>
+
+    <section class="band" aria-labelledby="consistency-title">
       <div class="container split">
-        <div><h2 id="intervention-title">States and motion.<br>A quantitative check.</h2><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/RESEARCH_OVERVIEW.md#representative-evidence">Read the comparison and its scope</a></div>
-        <div class="measure"><p class="large-number">1.18%</p><p>Gap between baseline shock travel and its adjacent-state integral.</p><p class="caption">Representative Case 9 at target Courant number 1.6: 3.56904 cells tracked, 3.52676 cells integrated. This is a consistency check, not an accuracy improvement.</p></div>
+        <div><h2 id="consistency-title">States and motion.<br>A quantitative check.</h2><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/RESEARCH_OVERVIEW.md#representative-evidence">Read the comparison and its scope</a></div>
+        <div class="measure"><p class="large-number">1.18%</p><p>Gap between the shock travel tracked in the learned solution and the travel implied by its adjacent states, in the unmodified run.</p><p class="caption">Representative Case 9 at target Courant number 1.6: 3.56904 cells tracked and 3.52676 cells from the adjacent-state integral. This is a state–motion consistency check, not an accuracy improvement over another solver.</p></div>
       </div>
     </section>
+
     <section class="section container intervention-section" aria-labelledby="small-title">
-      <div class="section-head"><h2 id="small-title">Smaller effects.<br>Less complete agreement.</h2><p>Changing the transport input tests the connection beyond the baseline trajectory.</p></div>
-      <div class="comparison"><div><p class="result-number">50 / 70</p><p>Selected-profile extraction</p></div><div><p class="result-number">46 / 70</p><p>Two-affine extraction</p></div><p class="caption">Accepted comparisons with matching signs of tracked and state-integrated additional displacement. These counts concern small intervention effects.</p></div>
+      <div class="section-head"><h2 id="small-title">Smaller effects.<br>Less complete agreement.</h2><p>Modifying the transport input tests whether the adjacent states still account for the extra displacement it causes.</p></div>
+      <div class="comparison"><div><p class="result-number">50 / 70</p><p>Selected-profile extraction</p></div><div><p class="result-number">46 / 70</p><p>Two-affine extraction</p></div><p class="caption">Accepted comparisons in which the tracked and the state-integrated additional displacement share a sign. The two counts come from two methods of extracting the adjacent states, and the choice matters. At target Courant number 1.6 the counts are 13&nbsp;/&nbsp;22 and 11&nbsp;/&nbsp;22.</p></div>
     </section>
+
     <section class="section container response-section" aria-labelledby="response-title">
-      <div class="section-head"><h2 id="response-title">Selection is not<br>response accuracy.</h2><p>Attention weights describe candidate selection, not signed physical influence.</p></div>
-      <figure class="response-figure"><a href="assets/figure-04.svg" aria-label="Open the full paired attention and response figure"><img loading="lazy" src="assets/figure-04.svg" width="1260" height="360" alt="Input, attention weights, central response and even response are compared at identical inputs. The learned flux responses differ from the reference responses."></a><figcaption>Figure 4. Identical inputs expose differences between learned and reference responses.</figcaption></figure>
-      <p class="finding">None of 216 local-perturbation conditions meets the joint 25% criterion.</p>
-      <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/RESEARCH_OVERVIEW.md#what-the-evidence-does-not-establish">Evidence boundaries</a>
+      <div class="section-head"><h2 id="response-title">Selection is not<br>response accuracy.</h2><p>Attention weights describe which candidate cells are selected, not each cell's signed influence on the flux.</p></div>
+      <figure class="response-figure">
+        <div class="figure-scroll" tabindex="0" role="region" aria-label="Attention and response figure, scrollable sideways on small screens"><a href="assets/figure-04.svg" aria-label="Open the full attention and response figure"><img loading="lazy" src="assets/figure-04.svg" width="964" height="396" alt="Four panels at identical inputs for Case 9: the cell-average input around the face, the attention weights of four heads, the central flux response and the even flux response. The learned responses differ from the reference responses."></a></div>
+        <figcaption>Input, attention weights and flux responses at identical inputs for Case 9. Manuscript Fig. 4.<span class="scroll-hint"> Scroll sideways to see all four panels.</span></figcaption>
+      </figure>
+      <p class="finding">None of the 216 local-perturbation conditions brings the learned response within the joint 25% criterion; at target Courant number 1.6, the median relative error of the central response is 0.975.</p>
+      <p class="caption note">Signed influence also depends on the projected values and the direct query contribution.</p>
+      <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/RESEARCH_OVERVIEW.md#what-the-evidence-does-not-establish">What the evidence does not establish</a>
     </section>
+
     <section id="reproduce" class="reproduction" aria-labelledby="reproduce-title">
       <div class="container">
-        <div class="section-head"><h2 id="reproduce-title">Choose the right<br>reproduction path.</h2><p>The original frozen model and the three-seed benchmark use distinct protocols.</p></div>
+        <div class="section-head"><h2 id="reproduce-title">Code and<br>released models.</h2><p>One repository serves both studies. The frozen model studied here and the separately trained Part 1 models follow different protocols; do not mix them.</p></div>
         <div class="paths">
           <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing#installation"><span>Check installation</span><strong>Run the CPU smoke check</strong><code>python scripts/smoke_test.py</code></a>
-          <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/REPRODUCIBILITY.md#attention-and-physical-diagnostics"><span>Original frozen model</span><strong>Inspect the checkpoint</strong><span>General diagnostics, without retraining.</span></a>
-          <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/REPRODUCIBILITY.md"><span>Earlier benchmark</span><strong>Evaluate released models</strong><span>Data, selected weights, and configurations.</span></a>
+          <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/REPRODUCIBILITY.md#attention-and-physical-diagnostics"><span>Frozen model in this study</span><strong>Inspect the checkpoint</strong><span>General diagnostics, without retraining.</span></a>
+          <a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/REPRODUCIBILITY.md"><span>Part 1 benchmark</span><strong>Evaluate released models</strong><span>Data, selected weights and configurations.</span></a>
+        </div>
+        <div class="release-note">
+          <p><strong>Released:</strong> the model and finite-volume code, the Part 1 benchmark with its results, and the original frozen checkpoint studied here.</p>
+          <p><strong>Not yet released:</strong> the figure-specific replay scripts and raw diagnostics for this study.</p>
+          <div class="actions"><a class="button" href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/RESEARCH_OVERVIEW.md#study-to-code-map">Study-to-code map</a><a class="text-link" href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/results/INDEX.md">Browse released results</a></div>
         </div>
       </div>
-    </section>
-    <section class="section container availability" aria-labelledby="available-title">
-      <h2 id="available-title">Know what is released.</h2>
-      <p>The existing release includes benchmark code, results, and the original frozen checkpoint. Figure-specific replay scripts and raw diagnostics for the current interaction study are not included in this documentation update.</p>
-      <div class="actions"><a class="button" href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/RESEARCH_OVERVIEW.md#study-to-code-map">Study-to-code map</a><a class="text-link" href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/results/INDEX.md">Browse released results</a></div>
     </section>
   </main>
   <footer class="container footer">
     <p class="study-title">Linking State Transport to Shock Motion Using a Conservative Learned Flux</p>
-    <p>Jinyoung Jeong, Joseph B. Choi, Xinlun Cheng, H. S. Udaykumar, Sanghun Choi, Stephen S. Baek</p>
-    <div><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/CITATION.cff">Software citation</a><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/LICENSE">Code license</a><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/LEGACY_OVERVIEW.md">Earlier benchmark</a></div>
+    <p>Jinyoung Jeong, Joseph B. Choi, Xinlun Cheng, H.&nbsp;S.&nbsp;Udaykumar, Sanghun Choi, Stephen S. Baek</p>
+    <p>Manuscript under review, 2026</p>
+    <div><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/CITATION.cff">Cite the code</a><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/LICENSE">Code license</a><a href="https://arxiv.org/abs/2609.13531">Part 1 on arXiv</a><a href="https://github.com/Jinyoung-Jeong/attention-shock-capturing/blob/main/docs/LEGACY_OVERVIEW.md">Part 1 benchmark</a><a href="https://github.com/Jinyoung-Jeong">Jinyoung Jeong on GitHub</a></div>
   </footer>
 </body>
 </html>
