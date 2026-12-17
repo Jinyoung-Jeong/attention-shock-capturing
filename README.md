@@ -20,11 +20,11 @@
 
 We follow 12 rarefaction–shock interactions of the inviscid Burgers equation on 256 periodic cells, at target Courant numbers 0.4, 0.8 and 1.6, with one frozen learned flux. The front position and the states on either side are fitted to the stored cell averages and compared with the exact entropy solution.
 
-- **States set the motion.** After arrival, the learned left state falls by 25.1–33.7% of the initial jump (exact: 29.3%) and the right state changes by at most 2.44%. Integrating the adjacent-state mean gives the direction of the trajectory change in all 12 interactions at target Courant number 1.6.
-- **Aggregation follows transport.** Across 56,220 smooth interfaces, the weighted upstream distance tracks the transport scale (r = 0.97, slope 0.95 through the origin). At compressive jumps the nearest upstream candidate receives 0.431 of the weight, against 0.242 in smooth regions.
-- **Changing aggregation changes motion.** When only the supplied transport scale is changed, the extra advance or lag of the front has the sign of the adjacent-state integral in 50 of 70 accepted comparisons (46/70 with a second front extraction). Uniform weights raise the post-arrival excess upward variation near the front from 0.026 to 0.277 (median of the normalized values over the 12 interactions at target 1.6).
+- **States set the motion.** At target Courant number 1.6, one arrival time after the rarefaction reaches the shock (t = 2t<sub>a</sub>), the learned left state has fallen by 25.1–33.7% of the initial jump (exact: 29.3%) and the right state has changed by at most 2.44% of it. Integrating the adjacent-state mean gives the direction of the trajectory change in all 12 interactions at the same target.
+- **Aggregation follows transport.** In the first update at nominal Courant number 1.6, the weighted upstream distance tracks the transport scale across 56,220 smooth interfaces (r = 0.97, slope 0.95 through the origin). At compressive jumps the nearest upstream candidate receives 0.431 of the weight, against 0.242 in smooth regions.
+- **Changing aggregation changes motion.** When only the supplied transport scale is changed, the extra advance or lag of the front has the sign of the adjacent-state integral in 50 of 70 accepted comparisons over the three targets (46/70 with a second front extraction). Uniform weights raise the post-arrival excess upward variation near the front from 0.026 to 0.277 (median of the normalized values over the 12 interactions at target 1.6).
 - **Trained controls.** Networks trained from initialization with full attention give smaller adjacent-state errors than uniform-weight networks in 34/35 and than ordered-stencil MLPs in 33/35 matched comparisons at target 1.6.
-- **Weights are not responses.** None of 216 local-perturbation conditions meets the joint 25% criterion for the flux response to a single-cell change.
+- **Weights are not responses.** None of 216 local-perturbation conditions (72 at each target Courant number) meets the joint 25% criterion for the flux response to a single-cell change; at target 1.6 the median central response error is 0.975.
 
 <p align="center">
   <img src="docs/assets/figure-03.png" width="860" alt="Figure 3. (a) Weighted upstream distance against transport scale at smooth interfaces. (b) Weight distributions for the same state at three time steps. (c) Mean weights at smooth, compressive and expansive interfaces.">
@@ -51,8 +51,8 @@ Because the inputs are explicit, the study can both observe and change how surro
 | Attention weights | nothing | upstream centroid; concentration by wave type | r = 0.97 with transport scale; 0.431 vs 0.242 |
 | Transport input λ<sub>in</sub> = βλ | only the supplied Δt/Δx (β = 0.75, 1.25) | adjacent states, front speed, extra displacement | same sign in 13/22 (50/70 over all targets) |
 | Uniform weights | every head set to 1/6 | excess upward variation near the shock | 0.026 → 0.277 (median) |
-| Zero context; frozen weights | context removed; weights fixed at their initial faces | post-arrival local-field error | larger in 12/12 interactions |
-| Local perturbations | one cell ±ε | central and one-sided flux responses | 0/216 within 25% |
+| Zero context; frozen weights | context removed; weights fixed at their initial faces | median local-field error over t/t<sub>a</sub> = 1.25–2 | larger in 12/12 full trajectories; restarts with frozen weights larger in 30/36 after four updates |
+| Local perturbations | one cell ±ε | central and one-sided flux responses | 0/72 within 25% (0/216 over all three targets) |
 
 ## Quick start
 
@@ -104,7 +104,14 @@ The [study guide](study/README.md) lists every figure and table with its files.
 
 **2. Rerun the frozen model.** After installing the package, `python -I -B study/history/replay.py --all` recomputes all 36 histories (12 interactions × 3 Courant numbers, six arms each) on the CPU in float64 and compares them with the stored states and attention weights. It takes about 15 s; in our run the largest state difference, scaled by max(1, |u|), was 3 × 10⁻¹⁰, and the one stored failure (a zero-context control) failed at the same step. [Refitting the fronts](study/metrology/README.md) from the cell averages is a separate, optional step.
 
-**3. Train new models.** `python scripts/train.py --config configs/production/burgers_1d.yaml --seed 2027` trains with the nominal protocol of Appendix B.2; Appendix B.3 uses seeds 2027–2029. The original model's random seed and training draws were not recorded, so retraining gives a new model, not the frozen weights. The [reproduction guide](docs/REPRODUCIBILITY.md) covers evaluation, the trained controls and the earlier benchmark.
+**3. Train new models.** Training reads its datasets from `artifacts/production/data/`. Either extract `burgers_1d_data.zip` from the [v0.1.0 release](https://github.com/Jinyoung-Jeong/attention-shock-capturing/releases/tag/v0.1.0) as described in [release assets](docs/RELEASE_ASSETS.md), or generate the data, and then train:
+
+```sh
+python scripts/generate_data.py --config configs/production/burgers_1d.yaml --device cuda:0
+python scripts/train.py --config configs/production/burgers_1d.yaml --seed 2027 --device cuda:0
+```
+
+This is the nominal protocol of Appendix B.2; Appendix B.3 uses seeds 2027–2029. Both scripts use `--device cuda:0` unless told otherwise. The original model's random seed and training draws were not recorded, so retraining gives a new model, not the frozen weights. The [reproduction guide](docs/REPRODUCIBILITY.md#3-regenerate-and-retrain--optional-full-reproduction) covers evaluation, the trained controls and the earlier benchmark.
 
 ## Data
 
