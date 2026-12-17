@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +34,7 @@ class TrajectoryDataset(Dataset):
 def _save_dataset(path: Path, states: list[torch.Tensor], dts: list[float], parameters: dict[str, list], metadata: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     param_tensors = {key: torch.as_tensor(value) for key, value in parameters.items()}
+    temporary = path.with_name(path.name + ".tmp")  # an interrupted save never leaves half a split
     torch.save(
         {
             "states": torch.stack(states).float(),
@@ -40,8 +42,9 @@ def _save_dataset(path: Path, states: list[torch.Tensor], dts: list[float], para
             "parameters": param_tensors,
             "metadata": metadata,
         },
-        path,
+        temporary,
     )
+    os.replace(temporary, path)
 
 
 def generate_burgers_1d(config: dict, count: int, seed: int, path: Path, device: torch.device) -> None:

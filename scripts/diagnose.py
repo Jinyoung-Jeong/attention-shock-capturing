@@ -17,9 +17,23 @@ from transport_attention_fv.diagnostics import (
     subcell_shock_position_1_to_0,
 )
 from transport_attention_fv.models import build_model
-from transport_attention_fv.provenance import checkpoint_provenance
+from transport_attention_fv.provenance import (
+    StagedOutputs,
+    checkpoint_provenance,
+    existing_outputs,
+    require_run_identity,
+    weights_sha256,
+)
 from transport_attention_fv.training import advance_model
 from transport_attention_fv.utils import load_tensor_file, load_yaml, resolve_path, save_json
+
+# Files this command writes; head_interventions.csv and head_metadata.json in the same
+# folder belong to diagnose_heads.py and are left alone.
+OWNED = (
+    "interventions.csv", "reach_regression_by_cfl.csv", "attention_region_stats_by_cfl.csv",
+    "reach_regression.json", "constant_state_consistency.csv", "riemann_shock_speed.csv",
+    "sonic_rarefaction.csv", "metadata.json",
+)
 
 
 def _write_csv(path: Path, rows: list[dict]) -> None:
@@ -54,13 +68,16 @@ def main() -> None:
     run = resolve_path(args.config, config["output"]["directory"]) / problem / f"seed_{args.seed}"
     checkpoint = args.checkpoint or run / "checkpoint_best_large_step.pt"
     output = args.output or run / "diagnostics"
-    if (output / "interventions.csv").exists() and not args.overwrite:
-        parser.error(f"{output} already holds diagnostics; choose another --output or pass --overwrite")
+    existing = existing_outputs(output, OWNED)
+    if existing and not args.overwrite:
+        parser.error(f"{output} already holds {', '.join(existing)}; choose another --output or pass --overwrite")
     payload = load_tensor_file(checkpoint, map_location=device)
     provenance = checkpoint_provenance(payload, config, checkpoint)
+    require_run_identity(provenance, output)
     model = build_model(problem, config["model"]).to(device)
     model.load_state_dict(payload["model"])
     model.eval()
+    provenance["weights_sha256"] = weights_sha256(model)
     dataset = TrajectoryDataset(resolve_path(args.config, config["data"]["directory"]) / problem / "test.pt")
     loader = DataLoader(dataset, batch_size=int(config["evaluation"]["batch_size"]), shuffle=False)
     base_cfl = float(config["data"]["base_cfl"])
@@ -71,14 +88,19 @@ def main() -> None:
     if abs(stride * base_cfl - diagnostic_cfl) > 1.0e-8 or final_frame % stride:
         raise ValueError(f"diagnostic CFL {diagnostic_cfl} does not reach the common final frame")
     steps = final_frame // stride
-    output.mkdir(parents=True, exist_ok=True)
-
-    intervention_rows = []
     modes = ("learned", "uniform", "cfl_blind", "cfl_blind_full", "frozen_center")
-    save_json(output / "metadata.json", {
-        **provenance, "config": str(args.config), "interventions": list(modes),
-        "intervention_kind": "inference-time, on the trained checkpoint",
-    })
+    with StagedOutputs(output, OWNED) as stage:
+        stage.record = {
+            **provenance, "command": "diagnose", "config": str(args.config), "interventions": list(modes),
+            "intervention_kind": "inference-time, on the trained checkpoint",
+        }
+        _diagnose(problem, config, model, loader, dataset, device, modes, stride, steps, final_frame,
+                  diagnostic_cfl, base_cfl, cfl_values, stage.path)
+
+
+def _diagnose(problem, config, model, loader, dataset, device, modes, stride, steps, final_frame,
+              diagnostic_cfl, base_cfl, cfl_values, output: Path) -> None:
+    intervention_rows = []
     for mode in modes:
         errors, failures = [], 0
         for raw in loader:

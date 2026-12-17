@@ -21,9 +21,15 @@ from .numerics import (
     shallow_water_hll_flux,
     shallow_water_weno5_flux,
 )
-from .provenance import checkpoint_provenance, evaluation_label
+from .provenance import (
+    StagedOutputs,
+    checkpoint_provenance,
+    evaluation_label,
+    require_run_identity,
+    weights_sha256,
+)
 from .training import advance_model
-from .utils import load_tensor_file, resolve_path, save_json
+from .utils import load_tensor_file, resolve_path
 
 
 def _classical_fe(problem: str, method: str, state: torch.Tensor, dt: torch.Tensor, batch: dict, gravity: float) -> torch.Tensor:
@@ -147,10 +153,12 @@ def evaluate(
     loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=0)
     payload = load_tensor_file(checkpoint, map_location=device)
     provenance = checkpoint_provenance(payload, config, checkpoint)
+    require_run_identity(provenance, output_dir, evaluated=attention_intervention)
     attention_name = evaluation_label(config, attention_intervention, provenance["training_intervention"], retrained)
     model = build_model(problem, config["model"]).to(device)
     model.load_state_dict(payload["model"])
     model.eval()
+    provenance["weights_sha256"] = weights_sha256(model)
     base_cfl = float(config["data"]["base_cfl"])
     cfl_values = [float(value) for value in config["evaluation"]["cfl_values"]]
     final_frame = int(config["data"]["base_frames"])
@@ -268,19 +276,15 @@ def evaluate(
                     )
                 offset += state.shape[0]
             print(f"evaluated {problem}: {name}, CFL={cfl}", flush=True)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    with (output_dir / "per_sample.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(records[0]))
-        writer.writeheader()
-        writer.writerows(records)
     summary = _summarize(records)
-    with (output_dir / "summary.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(summary[0]))
-        writer.writeheader()
-        writer.writerows(summary)
-    save_json(output_dir / "metadata.json", {
-        **provenance, "checkpoint_epoch": payload.get("epoch"),
-        "checkpoint_role": "best_large_step", "include_baselines": include_baselines,
-        "attention_intervention": attention_intervention, "method_label": attention_name,
-        "conservation_definition": "Unweighted cell-sum error; maximum over independent components. Shallow-water h and q errors are also reported separately.",
-    })
+    with StagedOutputs(output_dir, ("per_sample.csv", "summary.csv")) as stage:
+        for name, rows in (("per_sample.csv", records), ("summary.csv", summary)):
+            with (stage.path / name).open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+                writer.writeheader()
+                writer.writerows(rows)
+        stage.record = {
+            **provenance, "command": "evaluate", "include_baselines": include_baselines,
+            "attention_intervention": attention_intervention, "method_label": attention_name,
+            "conservation_definition": "Unweighted cell-sum error; maximum over independent components. Shallow-water h and q errors are also reported separately.",
+        }

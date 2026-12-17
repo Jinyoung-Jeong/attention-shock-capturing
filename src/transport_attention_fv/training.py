@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import math
+import os
 import random
 from pathlib import Path
 from typing import Any
@@ -153,6 +155,32 @@ def restore_rng_state(state: dict[str, Any]) -> None:
         torch.cuda.set_rng_state_all([value.cpu() for value in state["cuda"]])
 
 
+LOG_FIELDS = ["epoch", "rollout", "loss", "val_failures", "val_l2", "lr", "skipped"]
+
+
+def _save_checkpoint(payload: dict[str, Any], path: Path) -> None:
+    """Write a checkpoint to a temporary file and move it into place, so a crash never leaves half a file."""
+    temporary = path.with_name(path.name + ".tmp")
+    torch.save(payload, temporary)
+    os.replace(temporary, path)
+
+
+def _log_rows(path: Path) -> list[dict[str, str]]:
+    if not path.exists():
+        return []
+    with path.open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _rewrite_log(path: Path, rows: list[dict[str, str]]) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    with temporary.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=LOG_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    os.replace(temporary, path)
+
+
 def train(
     config: dict[str, Any], config_path: Path, seed: int, device: torch.device,
     output_dir: Path, intervention: str = "learned",
@@ -199,9 +227,21 @@ def train(
         if "scheduler" in resume:
             scheduler.load_state_dict(resume["scheduler"])
         start_epoch = int(resume["epoch"])
+        rows = _log_rows(log_path)
+        logged = [row for row in rows if int(row["epoch"]) <= start_epoch]
         if start_epoch >= epochs:
+            missing = [name for name in ("checkpoint_best_large_step.pt",) if not (output_dir / name).exists()]
+            if not logged or int(logged[-1]["epoch"]) != start_epoch:
+                missing.append(f"the {log_path.name} row of epoch {start_epoch}")
+            if missing:
+                raise RuntimeError(
+                    f"{latest_path} records a finished run, but {', '.join(missing)} is missing. "
+                    "Move the run aside and train it again."
+                )
             print(f"Already complete: {latest_path} ({start_epoch}/{epochs})", flush=True)
             return
+        if len(logged) != len(rows):  # rows of an epoch whose checkpoint was not saved
+            _rewrite_log(log_path, logged)
         if (output_dir / "checkpoint_best_large_step.pt").exists():
             prior = load_tensor_file(output_dir / "checkpoint_best_large_step.pt", map_location="cpu")
             metric = prior["validation_large"]
@@ -209,15 +249,25 @@ def train(
         if (output_dir / "checkpoint_best_mixed.pt").exists():
             prior = load_tensor_file(output_dir / "checkpoint_best_mixed.pt", map_location="cpu")
             best_mixed = float(prior["validation_mixed_l2"])
-        skipped = int(resume.get("skipped", 0))
+        if "skipped" in resume:
+            skipped = int(resume["skipped"])
+        else:
+            row = next((row for row in logged if int(row["epoch"]) == start_epoch), None)
+            skipped = int(row["skipped"]) if row else 0
+            print(f"{latest_path} has no skipped count; "
+                  + (f"continuing from {skipped} in {log_path.name}." if row else "counting again from 0."), flush=True)
         if "rng_state" in resume:
             restore_rng_state(resume["rng_state"])
         else:
-            print(f"{latest_path} has no random state; the resumed run draws a new sequence.", flush=True)
+            # Without the saved state, reseeding with the run's seed would repeat the first epochs' draws.
+            derived = int(hashlib.sha256(f"{seed}:{start_epoch}".encode()).hexdigest()[:8], 16)
+            seed_everything(derived, deterministic=bool(training.get("deterministic", False)))
+            print(f"{latest_path} has no random state; the resumed run draws a new sequence "
+                  f"(seed {derived}, from seed {seed} and epoch {start_epoch}).", flush=True)
     new_log = not log_path.exists() or start_epoch == 0
     mode = "w" if new_log else "a"
     with log_path.open(mode, newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["epoch", "rollout", "loss", "val_failures", "val_l2", "lr", "skipped"])
+        writer = csv.DictWriter(handle, fieldnames=LOG_FIELDS)
         if new_log:
             writer.writeheader()
         for epoch in range(start_epoch, epochs):
@@ -277,14 +327,13 @@ def train(
                 "validation_large": large, "validation_mixed_l2": mixed_l2,
                 "skipped": skipped, "rng_state": capture_rng_state(),
             }
-            torch.save(payload, output_dir / "checkpoint_latest.pt")
             large_key = (large["failures"], large["median_l2"])
             if large_key < best_large:
                 best_large = large_key
-                torch.save(payload, output_dir / "checkpoint_best_large_step.pt")
+                _save_checkpoint(payload, output_dir / "checkpoint_best_large_step.pt")
             if mixed_l2 < best_mixed:
                 best_mixed = mixed_l2
-                torch.save(payload, output_dir / "checkpoint_best_mixed.pt")
+                _save_checkpoint(payload, output_dir / "checkpoint_best_mixed.pt")
             row = {
                 "epoch": epoch + 1, "rollout": rollout, "loss": total / max(updates, 1),
                 "val_failures": large["failures"], "val_l2": large["median_l2"],
@@ -292,4 +341,7 @@ def train(
             }
             writer.writerow(row)
             handle.flush()
+            # The latest checkpoint goes last: a resume restarts after the last epoch
+            # whose best checkpoints and log row were all written.
+            _save_checkpoint(payload, latest_path)
             print(row, flush=True)

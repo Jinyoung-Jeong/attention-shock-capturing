@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+"""Aggregate evaluations, retrained controls and diagnostics across seeds.
+
+Each result must sit in its standard run folder with a complete record that matches the
+folder, and the evaluation and diagnostics of one run must name the same weights. Results
+written before records existed are refused unless --allow-legacy is given; they are then
+listed as unverified. Every input is checked before any output is written, and the outputs
+are published together.
+"""
 from __future__ import annotations
 
 import argparse
@@ -6,29 +14,60 @@ from pathlib import Path
 
 import pandas as pd
 
-from transport_attention_fv.provenance import check_run_identity
+from transport_attention_fv.provenance import StagedOutputs, check_run_record, require_same_weights
+
+RECORD = "aggregate_metadata.json"
+OUTPUTS = (
+    "all_seed_results.csv", "aggregate.csv",
+    "all_seed_retrained_ablations.csv", "aggregate_retrained_ablations.csv",
+    "all_seed_interventions.csv", "aggregate_interventions.csv",
+    "reach_by_seed_and_cfl.csv", "reach_aggregate.csv",
+    "attention_region_stats_by_seed.csv", "attention_region_stats_aggregate.csv",
+)
+
+
+def _seed(path: Path) -> int:
+    return int(path.parts[-3].split("_")[-1])
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--allow-legacy", action="store_true",
+                        help="Include results written before run records existed, listed as unverified.")
     args = parser.parse_args()
+    inputs, run_records, tables = [], {}, {}
+
+    def checked(path: Path, problem: str, seed: int, variant: str = "main", evaluated: str | None = None):
+        record = check_run_record(path, "metadata.json", problem, seed, variant,
+                                  evaluated=evaluated, allow_legacy=args.allow_legacy)
+        inputs.append({"result": path.relative_to(args.runs).as_posix(), "verified": record is not None,
+                       "checkpoint_sha256": (record or {}).get("checkpoint_sha256"),
+                       "weights_sha256": (record or {}).get("weights_sha256")})
+        if variant == "main":
+            run_records.setdefault((problem, seed), []).append(record)
+        return record
+
+    def listed(record, folder: Path, name: str) -> bool:
+        if record is not None and (folder / name).exists() and name not in record["files"]:
+            raise ValueError(f"{folder / name}: not among the files recorded in {folder / 'metadata.json'}")
+        return (folder / name).exists()
+
     frames = []
     for path in sorted(args.runs.glob("*/seed_*/evaluation/summary.csv")):
+        checked(path, path.parts[-4], _seed(path), evaluated="learned")
         frame = pd.read_csv(path)
         for column in ("mean_depth_conservation_error", "mean_discharge_conservation_error"):
             if column not in frame:
                 frame[column] = float("nan")
-        check_run_identity(path, path.parts[-4], int(path.parts[-3].split("_")[-1]))
-        frame.insert(0, "seed", int(path.parts[-3].split("_")[-1]))
+        frame.insert(0, "seed", _seed(path))
         frame.insert(0, "problem", path.parts[-4])
         frames.append(frame)
     if not frames:
         raise FileNotFoundError(f"No evaluation summaries under {args.runs}")
     all_results = pd.concat(frames, ignore_index=True)
-    args.output.mkdir(parents=True, exist_ok=True)
-    all_results.to_csv(args.output / "all_seed_results.csv", index=False)
+    tables["all_seed_results.csv"] = all_results
     group = all_results.groupby(["problem", "method", "cfl"], as_index=False)
     aggregate = group.agg(
         seeds=("seed", "count"),
@@ -55,7 +94,7 @@ def main() -> None:
         median_depth_l2=("median_depth_l2", "median"),
         median_discharge_l2=("median_discharge_l2", "median"),
     )
-    aggregate.to_csv(args.output / "aggregate.csv", index=False)
+    tables["aggregate.csv"] = aggregate
 
     ablation_frames = []
     for path in sorted(args.runs.glob("*/ablations/*/seed_*/evaluation/summary.csv")):
@@ -63,15 +102,15 @@ def main() -> None:
         for column in ("mean_depth_conservation_error", "mean_discharge_conservation_error"):
             if column not in frame:
                 frame[column] = float("nan")
-        check_run_identity(path, path.parts[-6], int(path.parts[-3].split("_")[-1]), variant=path.parts[-4])
-        frame.insert(0, "seed", int(path.parts[-3].split("_")[-1]))
+        checked(path, path.parts[-6], _seed(path), variant=path.parts[-4], evaluated=path.parts[-4])
+        frame.insert(0, "seed", _seed(path))
         frame.insert(0, "variant", path.parts[-4])
         frame.insert(0, "problem", path.parts[-6])
         ablation_frames.append(frame)
     if ablation_frames:
         ablations = pd.concat(ablation_frames, ignore_index=True)
-        ablations.to_csv(args.output / "all_seed_retrained_ablations.csv", index=False)
-        ablations.groupby(["problem", "variant", "method", "cfl"], as_index=False).agg(
+        tables["all_seed_retrained_ablations.csv"] = ablations
+        tables["aggregate_retrained_ablations.csv"] = ablations.groupby(["problem", "variant", "method", "cfl"], as_index=False).agg(
             seeds=("seed", "count"),
             success_rate_median=("success_rate", "median"),
             success_rate_min=("success_rate", "min"),
@@ -91,42 +130,46 @@ def main() -> None:
             nonpositive_depth_count=("nonpositive_depth_count", "sum"),
             median_depth_l2=("median_depth_l2", "median"),
             median_discharge_l2=("median_discharge_l2", "median"),
-        ).to_csv(args.output / "aggregate_retrained_ablations.csv", index=False)
+        )
     intervention_frames = []
     reach_rows = []
     attention_region_frames = []
     for path in sorted(args.runs.glob("*/seed_*/diagnostics/interventions.csv")):
+        problem, seed = path.parts[-4], _seed(path)
+        record = checked(path, problem, seed)
         frame = pd.read_csv(path)
-        check_run_identity(path, path.parts[-4], int(path.parts[-3].split("_")[-1]))
-        frame.insert(0, "seed", int(path.parts[-3].split("_")[-1]))
-        frame.insert(0, "problem", path.parts[-4])
+        if record is not None and set(frame["intervention"]) != set(record["interventions"]):
+            raise ValueError(f"{path}: its rows {sorted(set(frame['intervention']))} are not the recorded "
+                             f"interventions {sorted(record['interventions'])}")
+        frame.insert(0, "seed", seed)
+        frame.insert(0, "problem", problem)
         intervention_frames.append(frame)
-        reach_path = path.parent / "reach_regression_by_cfl.csv"
-        if reach_path.exists():
-            reach_frame = pd.read_csv(reach_path)
-            reach_frame.insert(0, "seed", int(path.parts[-3].split("_")[-1]))
-            reach_frame.insert(0, "problem", path.parts[-4])
+        if listed(record, path.parent, "reach_regression_by_cfl.csv"):
+            reach_frame = pd.read_csv(path.parent / "reach_regression_by_cfl.csv")
+            reach_frame.insert(0, "seed", seed)
+            reach_frame.insert(0, "problem", problem)
             reach_rows.extend(reach_frame.to_dict("records"))
-        region_path = path.parent / "attention_region_stats_by_cfl.csv"
-        if region_path.exists():
-            region_frame = pd.read_csv(region_path, dtype={"head": str})
-            region_frame.insert(0, "seed", int(path.parts[-3].split("_")[-1]))
-            region_frame.insert(0, "problem", path.parts[-4])
+        if listed(record, path.parent, "attention_region_stats_by_cfl.csv"):
+            region_frame = pd.read_csv(path.parent / "attention_region_stats_by_cfl.csv", dtype={"head": str})
+            region_frame.insert(0, "seed", seed)
+            region_frame.insert(0, "problem", problem)
             attention_region_frames.append(region_frame)
+    for (problem, seed), records in sorted(run_records.items()):
+        require_same_weights(records, f"{args.runs / problem / f'seed_{seed}'}")
     if intervention_frames:
         interventions = pd.concat(intervention_frames, ignore_index=True)
-        interventions.to_csv(args.output / "all_seed_interventions.csv", index=False)
-        interventions.groupby(["problem", "intervention"], as_index=False).agg(
+        tables["all_seed_interventions.csv"] = interventions
+        tables["aggregate_interventions.csv"] = interventions.groupby(["problem", "intervention"], as_index=False).agg(
             seeds=("seed", "count"),
             success_rate_median=("success_rate", "median"),
             success_rate_min=("success_rate", "min"),
             failures_mean=("failures", "mean"), failures_max=("failures", "max"),
             median_l2_successful=("median_l2_successful", "median"),
-        ).to_csv(args.output / "aggregate_interventions.csv", index=False)
+        )
     if reach_rows:
         reach = pd.DataFrame(reach_rows)
-        reach.to_csv(args.output / "reach_by_seed_and_cfl.csv", index=False)
-        reach.groupby(["problem", "cfl"], as_index=False).agg(
+        tables["reach_by_seed_and_cfl.csv"] = reach
+        tables["reach_aggregate.csv"] = reach.groupby(["problem", "cfl"], as_index=False).agg(
             seeds=("seed", "count"),
             slope_median=("slope", "median"), slope_min=("slope", "min"), slope_max=("slope", "max"),
             pearson_r_median=("pearson_r", "median"),
@@ -135,11 +178,11 @@ def main() -> None:
             mean_abs_attention_reach=("mean_abs_attention_reach", "median"),
             max_abs_attention_reach=("max_abs_attention_reach", "max"),
             fraction_abs_attention_reach_ge_2_25=("fraction_abs_attention_reach_ge_2_25", "median"),
-        ).to_csv(args.output / "reach_aggregate.csv", index=False)
+        )
     if attention_region_frames:
         regions = pd.concat(attention_region_frames, ignore_index=True)
-        regions.to_csv(args.output / "attention_region_stats_by_seed.csv", index=False)
-        regions.groupby(["problem", "cfl", "region", "head"], as_index=False).agg(
+        tables["attention_region_stats_by_seed.csv"] = regions
+        tables["attention_region_stats_aggregate.csv"] = regions.groupby(["problem", "cfl", "region", "head"], as_index=False).agg(
             seeds=("seed", "count"),
             faces=("faces", "median"),
             attention_entropy=("attention_entropy", "median"),
@@ -149,8 +192,16 @@ def main() -> None:
             far_mass=("far_mass", "median"),
             absolute_center_of_mass=("absolute_center_of_mass", "median"),
             upwind_center_of_mass=("upwind_center_of_mass", "median"),
-        ).to_csv(args.output / "attention_region_stats_aggregate.csv", index=False)
+        )
+    unverified = [item["result"] for item in inputs if not item["verified"]]
+    with StagedOutputs(args.output, OUTPUTS, record_name=RECORD) as stage:
+        for name, table in tables.items():
+            table.to_csv(stage.path / name, index=False)
+        stage.record = {"command": "aggregate", "runs": str(args.runs.resolve()), "inputs": inputs,
+                        "unverified": unverified}
     print(aggregate.to_string(index=False))
+    if unverified:
+        print(f"{len(unverified)} results have no run record and are unverified; see {args.output / RECORD}")
 
 
 if __name__ == "__main__":

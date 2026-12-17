@@ -13,6 +13,12 @@ from transport_attention_fv.equations import InviscidBurgers1D
 from transport_attention_fv.initial_conditions import periodic_top_hats_1d
 from transport_attention_fv.models import build_model
 from transport_attention_fv.numerics import conservative_update_1d
+from transport_attention_fv.provenance import (
+    StagedOutputs,
+    checkpoint_provenance,
+    require_run_identity,
+    weights_sha256,
+)
 from transport_attention_fv.utils import load_tensor_file, load_yaml, resolve_path
 
 
@@ -70,10 +76,14 @@ def main() -> None:
     device = torch.device(args.device)
     run = resolve_path(args.config, config["output"]["directory"]) / "burgers_1d" / f"seed_{args.seed}"
     checkpoint = run / "checkpoint_best_large_step.pt"
+    output = run / "generalization"
     payload = load_tensor_file(checkpoint, map_location=device)
+    provenance = checkpoint_provenance(payload, config, checkpoint)
+    require_run_identity(provenance, output)
     model = build_model("burgers_1d", config["model"]).to(device)
     model.load_state_dict(payload["model"])
     model.eval()
+    provenance["weights_sha256"] = weights_sha256(model)
     equation = InviscidBurgers1D()
     base_cfl = float(config["data"]["base_cfl"])
     cases = (
@@ -131,8 +141,6 @@ def main() -> None:
                             "conservation_error": abs(float(state.sum()) - initial_mass) if finite else math.inf,
                         })
 
-    output = run / "generalization"
-    _write_csv(output / "per_sample.csv", sample_rows)
     summary_rows = []
     keys = sorted({
         (row["case"], row["grid_size"], row["cfl"], row["horizon_multiplier"])
@@ -158,7 +166,11 @@ def main() -> None:
             "median_linf_successful": float(np.median([row["linf"] for row in valid])) if valid else math.inf,
             "mean_conservation_error": float(np.mean([row["conservation_error"] for row in valid])) if valid else math.inf,
         })
-    _write_csv(output / "summary.csv", summary_rows)
+    with StagedOutputs(output, ("per_sample.csv", "summary.csv")) as stage:
+        _write_csv(stage.path / "per_sample.csv", sample_rows)
+        _write_csv(stage.path / "summary.csv", summary_rows)
+        stage.record = {**provenance, "command": "evaluate_burgers_generalization", "config": str(args.config),
+                        "settings": {key: value for key, value in vars(args).items() if key not in ("config", "device")}}
     print(f"generalization diagnostics: {output}")
 
 

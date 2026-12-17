@@ -13,8 +13,18 @@ from torch.utils.data import DataLoader
 from transport_attention_fv.data import TrajectoryDataset
 from transport_attention_fv.models import BurgersFaceAttention1D, build_model
 from transport_attention_fv.numerics import conservative_update_1d
-from transport_attention_fv.provenance import checkpoint_provenance
+from transport_attention_fv.provenance import (
+    StagedOutputs,
+    checkpoint_provenance,
+    existing_outputs,
+    require_run_identity,
+    weights_sha256,
+)
 from transport_attention_fv.utils import load_tensor_file, load_yaml, resolve_path
+
+# Files this command writes beside the diagnostics of diagnose.py, which it leaves alone.
+RECORD = "head_metadata.json"
+OWNED = ("head_interventions.csv", RECORD)
 
 
 def _write_csv(path: Path, rows: list[dict]) -> None:
@@ -40,6 +50,7 @@ def main() -> None:
     parser.add_argument("--seed", required=True, type=int)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--cfl", type=float, nargs="*", default=None)
+    parser.add_argument("--overwrite", action="store_true", help="Replace head diagnostics already in the run folder.")
     args = parser.parse_args()
 
     config = load_yaml(args.config)
@@ -49,13 +60,19 @@ def main() -> None:
     root = resolve_path(args.config, config["output"]["directory"]) / "burgers_1d"
     run = root / f"seed_{args.seed}"
     checkpoint = run / "checkpoint_best_large_step.pt"
+    output = run / "diagnostics"
+    existing = existing_outputs(output, OWNED)
+    if existing and not args.overwrite:
+        parser.error(f"{output} already holds {', '.join(existing)}; pass --overwrite to replace them")
     payload = load_tensor_file(checkpoint, map_location=device)
-    checkpoint_provenance(payload, config, checkpoint)
+    provenance = checkpoint_provenance(payload, config, checkpoint)
+    require_run_identity(provenance, output)
     model = build_model("burgers_1d", config["model"]).to(device)
     if not isinstance(model, BurgersFaceAttention1D):
         raise TypeError("The requested checkpoint is not an attention model")
     model.load_state_dict(payload["model"])
     model.eval()
+    provenance["weights_sha256"] = weights_sha256(model)
 
     dataset = TrajectoryDataset(
         resolve_path(args.config, config["data"]["directory"]) / "burgers_1d" / "test.pt"
@@ -141,8 +158,10 @@ def main() -> None:
                 "median_relative_first_step_flux_change": float(np.median(store["flux_changes"])),
             })
 
-    _write_csv(run / "diagnostics" / "head_interventions.csv", rows)
-    print(f"head diagnostics: {run / 'diagnostics' / 'head_interventions.csv'}")
+    with StagedOutputs(output, OWNED, record_name=RECORD) as stage:
+        _write_csv(stage.path / "head_interventions.csv", rows)
+        stage.record = {**provenance, "command": "diagnose_heads", "config": str(args.config)}
+    print(f"head diagnostics: {output / 'head_interventions.csv'}")
 
 
 if __name__ == "__main__":

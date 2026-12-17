@@ -8,6 +8,14 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import linear_sum_assignment
 
+from transport_attention_fv.provenance import StagedOutputs, check_run_record, require_same_weights
+
+RECORD = "head_aggregate_metadata.json"
+OUTPUTS = (
+    "head_alignment.csv", "head_profiles_aligned_by_seed.csv", "head_profiles_aggregate.csv",
+    "head_interventions_aligned_by_seed.csv", "head_interventions_aggregate.csv",
+)
+
 
 PROFILE_FEATURES = [
     ("smooth", "upwind_center_of_mass"),
@@ -54,15 +62,26 @@ def main() -> None:
     parser.add_argument("--runs", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--cfl", default=1.6, type=float)
+    parser.add_argument("--allow-legacy", action="store_true",
+                        help="Include diagnostics written before run records existed, listed as unverified.")
     args = parser.parse_args()
 
-    region_frames, intervention_frames = [], []
+    region_frames, intervention_frames, inputs, tables = [], [], [], {}
     for path in sorted(args.runs.glob("burgers_1d/seed_*/diagnostics/attention_region_stats_by_cfl.csv")):
         seed = int(path.parts[-3].split("_")[-1])
         intervention_path = path.parent / "head_interventions.csv"
         if not intervention_path.exists():
             print(f"skipping seed {seed}: missing {intervention_path}")
             continue
+        records = [
+            check_run_record(path, "metadata.json", "burgers_1d", seed, allow_legacy=args.allow_legacy),
+            check_run_record(intervention_path, "head_metadata.json", "burgers_1d", seed,
+                             allow_legacy=args.allow_legacy),
+        ]
+        require_same_weights(records, str(path.parent))
+        for result, record in zip((path, intervention_path), records):
+            inputs.append({"result": result.relative_to(args.runs).as_posix(), "verified": record is not None,
+                           "weights_sha256": (record or {}).get("weights_sha256")})
         frame = pd.read_csv(path, dtype={"head": str})
         frame.insert(0, "seed", seed)
         region_frames.append(frame)
@@ -100,28 +119,27 @@ def main() -> None:
                 "matching_cost": float(cost[source_index, reference_index]),
             })
     mapping = pd.DataFrame(mappings)
-    args.output.mkdir(parents=True, exist_ok=True)
-    mapping.to_csv(args.output / "head_alignment.csv", index=False)
+    tables["head_alignment.csv"] = mapping
 
     numeric_profiles = profiles[profiles["head"].astype(str) != "mean"].copy()
     numeric_profiles["raw_head"] = numeric_profiles["head"].astype(int)
     aligned_profiles = numeric_profiles.merge(mapping, on=["seed", "raw_head"], how="left")
-    aligned_profiles.to_csv(args.output / "head_profiles_aligned_by_seed.csv", index=False)
+    tables["head_profiles_aligned_by_seed.csv"] = aligned_profiles
     metrics = [
         "attention_entropy", "left_right_asymmetry", "upwind_bias", "center_mass",
         "far_mass", "absolute_center_of_mass", "upwind_center_of_mass",
     ]
     aggregations = {metric: ["median", "min", "max"] for metric in metrics}
-    aligned_profiles.groupby(["cfl", "region", "functional_role"], as_index=False).agg(
-        aggregations
-    ).to_csv(args.output / "head_profiles_aggregate.csv", index=False)
+    tables["head_profiles_aggregate.csv"] = aligned_profiles.groupby(
+        ["cfl", "region", "functional_role"], as_index=False
+    ).agg(aggregations)
 
     interventions = pd.concat(intervention_frames, ignore_index=True)
     interventions = interventions[interventions["head"] != "all"].copy()
     interventions["raw_head"] = interventions["head"].astype(int)
     aligned_interventions = interventions.merge(mapping, on=["seed", "raw_head"], how="left")
-    aligned_interventions.to_csv(args.output / "head_interventions_aligned_by_seed.csv", index=False)
-    aligned_interventions.groupby(
+    tables["head_interventions_aligned_by_seed.csv"] = aligned_interventions
+    tables["head_interventions_aggregate.csv"] = aligned_interventions.groupby(
         ["cfl", "intervention", "functional_role"], as_index=False
     ).agg(
         seeds=("seed", "count"),
@@ -131,8 +149,16 @@ def main() -> None:
         relative_l2_change_min=("relative_l2_change_from_learned", "min"),
         relative_l2_change_max=("relative_l2_change_from_learned", "max"),
         relative_flux_change_median=("median_relative_first_step_flux_change", "median"),
-    ).to_csv(args.output / "head_interventions_aggregate.csv", index=False)
+    )
+    unverified = [item["result"] for item in inputs if not item["verified"]]
+    with StagedOutputs(args.output, OUTPUTS, record_name=RECORD) as stage:
+        for name, table in tables.items():
+            table.to_csv(stage.path / name, index=False)
+        stage.record = {"command": "aggregate_head_analysis", "runs": str(args.runs.resolve()),
+                        "cfl": args.cfl, "inputs": inputs, "unverified": unverified}
     print(f"head analysis: {args.output}")
+    if unverified:
+        print(f"{len(unverified)} results have no run record and are unverified; see {args.output / RECORD}")
 
 
 if __name__ == "__main__":

@@ -66,13 +66,27 @@ To inspect the original paper's fixed 1D checkpoint instead:
 python scripts/diagnose.py --config configs/production/burgers_1d.yaml --checkpoint checkpoints/samples/burgers_1d_frozen_paper.pt --output outputs/frozen_paper_diagnostics --device cuda:0
 ```
 
-`--checkpoint` needs its own `--output`: the script stops rather than write
-another model's results into a seed's run folder. It also stops when the output
-folder already holds diagnostics; pass `--overwrite` to replace them. Each
-diagnostics folder records the checkpoint's SHA-256, seed and training
-intervention in `metadata.json`, as each evaluation folder does, and
-`scripts/aggregate.py` refuses results whose record names another problem,
-seed or intervention than their folder. `interventions.csv` reports both
+`--checkpoint` needs its own `--output`. Results written into a standard run
+folder (`<problem>/seed_<n>`, or `<problem>/ablations/<variant>/seed_<n>`) must
+come from that run's checkpoint. Every script that writes there stops before
+computing if the checkpoint records another problem, seed or training
+intervention, or no seed at all, as the frozen paper checkpoint does.
+`diagnose.py` and `diagnose_heads.py` share the `diagnostics` folder but write
+different files. Each stops if the folder already holds any of its own files;
+pass `--overwrite` to replace them.
+
+Results are computed in a staging folder and published together with a record:
+`metadata.json`, or `head_metadata.json` for head diagnostics. The record holds
+the checkpoint's SHA-256, a hash of the loaded weights, the interventions and
+the SHA-256 of every file written, so a run that fails leaves the previous
+results as they were. An evaluation replaces the previous evaluation of its run
+in the same way.
+
+The aggregation scripts check every input before they write anything. Each
+result needs a complete record that matches its folder, and the evaluation and
+diagnostics of one run must name the same weights. Results written before these
+records existed are refused unless `--allow-legacy` is given; they are then
+listed as unverified in the aggregate's record. `interventions.csv` reports both
 `cfl_blind` and `cfl_blind_full`; the [results index](../results/INDEX.md)
 explains the difference.
 
@@ -108,8 +122,11 @@ python scripts/generate_data.py --config configs/production/shallow_water_1d.yam
 
 Datasets are written below `artifacts/production/data/`. A split that already
 exists is reused only when its SHA-256 matches the one recorded in that folder's
-`manifest.json`; otherwise the script stops. Move a damaged split aside, or pass
-`--force` to regenerate every split.
+`manifest.json`. Every existing split is checked before any split is generated,
+and the script stops at the first mismatch. Move a damaged split aside, or pass
+`--force` to regenerate every split. Reusing all splits leaves the generation
+records unchanged and adds a line to `reuse_checks.jsonl`. Only this script
+checks the hashes: training and evaluation load the splits as they are.
 
 ### Train and evaluate
 
@@ -120,11 +137,15 @@ python scripts/train.py --config configs/production/burgers_1d.yaml --seed 2027 
 Repeat for seeds 2028 and 2029 and the two extension configurations. Then use
 the evaluation and diagnostic commands in section 2 on the new checkpoints.
 
-Repeating an interrupted command resumes it from `checkpoint_latest.pt`. The
-checkpoint stores the random-number state and the count of skipped updates, so
-the resumed run draws the same batch order, strides and rollout starts as an
-uninterrupted one. A checkpoint saved without that state resumes on a new
-random sequence, and the script says so.
+Repeating an interrupted command under the same configuration resumes it from
+`checkpoint_latest.pt`, which each epoch writes after its best checkpoints and
+log row. The checkpoint stores the random-number state and the count of skipped
+updates. A resumed run therefore draws the same batch order, strides and rollout
+starts as an uninterrupted one, and on the CPU it gives the same weights. On a
+GPU the draws are the same, but the results can still differ in the last bits.
+A checkpoint written by earlier code has no random state: the run resumes on a
+new sequence seeded from the seed and the epoch, and the skipped count
+continues from `training.csv` when the log reaches the checkpoint's epoch.
 
 ### Retrain mechanism controls
 

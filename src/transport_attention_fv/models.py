@@ -16,7 +16,7 @@ Intervention = Literal["learned", "uniform", "cfl_blind", "cfl_blind_full", "fro
 # local Courant features of keys and values. In the 2D Burgers model those key and value
 # features stay, so the flux still depends on the time step; this is the behaviour behind
 # the released diagnostics and is kept for reproducibility. ``cfl_blind_full`` removes the
-# time ratio from every input of every model.
+# time ratio from every input of all three attention models.
 CFL_BLIND = ("cfl_blind", "cfl_blind_full")
 HeadIntervention = Literal["none", "uniform_attention", "zero_context"]
 
