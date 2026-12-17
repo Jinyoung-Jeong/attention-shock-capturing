@@ -20,8 +20,8 @@
   "fronts/intervals.csv": {
     "input_name": "all12_sameinterval_pairs.csv",
     "input_sha256": "d5985a95f980140b314fa0d283e6e97321ddda8578468c63b43507d15539759c",
-    "operation": "byte copy",
-    "sha256": "d5985a95f980140b314fa0d283e6e97321ddda8578468c63b43507d15539759c"
+    "operation": "byte copy; primary method label renamed to selected_profile",
+    "sha256": "ef9552ceab2bd531e8259b026bea356b41b78f9b4d01ff59a9dddb1611a46ed7"
   },
   "fronts/schedules.csv": {
     "input_name": "actual_schedule.csv",
@@ -32,14 +32,14 @@
   "fronts/trajectories.csv": {
     "input_name": "reference_relative_trajectories.csv",
     "input_sha256": "4716d894584f137586f8e443bfa58f2c4187a766f8e1020be87e0ac34d2d81ad",
-    "operation": "byte copy",
-    "sha256": "4716d894584f137586f8e443bfa58f2c4187a766f8e1020be87e0ac34d2d81ad"
+    "operation": "byte copy; primary method label renamed to selected_profile",
+    "sha256": "1fdfd690d969c88fa1886f6861074a496f27d9fa004e2327e3bf3c085a50da67"
   },
   "fronts/weno.csv": {
     "input_name": "motion.csv",
     "input_sha256": "04ba911465d38d017a6d345fcbf7ff419fdeb356e9f172f5e4173285948a1997",
-    "operation": "byte copy",
-    "sha256": "04ba911465d38d017a6d345fcbf7ff419fdeb356e9f172f5e4173285948a1997"
+    "operation": "byte copy; primary method label renamed to selected_profile",
+    "sha256": "005c544f1b7360548e1551758f5958becc9e4ba37311f8efcfa53512518daad3"
   },
   "probes/influence_maps.csv": {
     "input_name": "influence_maps.csv",
@@ -128,8 +128,8 @@
   "tables.json": {
     "input_name": "source-data archive (December 2026)",
     "input_sha256": "fafb24915dd095fa1e5e7c8b7e559ce1b4a0f3a2eaa6749ceb938311e50d9cd1",
-    "operation": "Article_Table_Payloads.json, table numbers, English columns and archived display strings",
-    "sha256": "c970bd2a85e46343f46e8033d48b0efa9a1f9cca9e64786e603e3db9f5ec16a9"
+    "operation": "Article_Table_Payloads.json, table numbers, English columns and archived display strings; primary extractor label renamed to \"Selected profile\", as in the paper's tables",
+    "sha256": "a1e89a9df67d1f299bfd3ccb421ddfc8c7b45caeaca77a5f033a11100b8f1722"
   },
   "time/absolute_curves.csv": {
     "input_name": "requested_absolute_curves.csv",

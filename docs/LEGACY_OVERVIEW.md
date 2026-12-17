@@ -1,5 +1,7 @@
 # Attention Is All You Need (to Avoid Spurious Oscillations)
 
+> This page describes the method study and its benchmark release (v0.1.0). The [repository README](../README.md) leads with the rarefaction–shock interaction study.
+
 Research code, trained models, datasets, and numerical results for the accompanying
 paper. The method learns a **CFL-conditioned attention flux** for conservative,
 large-time-step shock capturing.
@@ -169,8 +171,8 @@ to choose the appropriate checkpoint.
 Please cite **“Attention Is All You Need (to Avoid Spurious Oscillations)”** by
 Jinyoung Jeong, Joseph B. Choi, Xinlun Cheng, H. S. Udaykumar, Sanghun Choi,
 and Stephen S. Baek when using this work. Citation metadata are provided in
-[`CITATION.cff`](../CITATION.cff); the paper link will be added when the preprint
-becomes available.
+[`CITATION.cff`](../CITATION.cff); the preprint is
+[arXiv:2609.13531](https://arxiv.org/abs/2609.13531).
 
 The source code is released under the [MIT License](../LICENSE), retaining the
 original code's copyright notice. This software license is separate from the

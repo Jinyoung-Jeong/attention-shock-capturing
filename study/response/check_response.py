@@ -10,7 +10,7 @@ import numpy as np
 
 BASE = Path(__file__).resolve().parent
 COURANT = ("0.4", "0.8", "1.6")
-METHODS = ("submitted_selected", "two_affine")
+METHODS = ("selected_profile", "two_affine")
 
 
 def check(test, message):
@@ -208,7 +208,7 @@ def fronts():
                       "cfl", "method")
     t17 = []
     for c in COURANT:
-        for method, label in zip(METHODS, ("Submitted", "Two affine")):
+        for method, label in zip(METHODS, ("Selected profile", "Two affine")):
             cases = intervals[c, method]
             check(len(cases) == 24, "Intervention count")
             valid = [r for r in cases if r["available"] == "True"]

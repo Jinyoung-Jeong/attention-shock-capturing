@@ -15,7 +15,7 @@ from statistics import median, mean
 HERE = Path(__file__).resolve().parent
 SELECTED = HERE / "selected"
 COMMON = HERE / "common"
-METHODS = ("submitted_selected", "two_affine")
+METHODS = ("selected_profile", "two_affine")
 CFL = (.4, .8, 1.6)
 ARM = {1.: 0, .75: 4, 1.25: 5}
 ARMS = tuple(ARM.values())
@@ -299,7 +299,7 @@ def joint_check(tracks):
                     f"Table XVII discrepancy: {c} {method}")
             table.append(dict(cfl=c, method=method, available=n, matches=agree, median_gap_cells=gap,
                               median_relative_gap_percent=pct))
-    rep = representative["submitted_selected_1.25"]
+    rep = representative["selected_profile_1.25"]
     require(round(rep["start"]["offset"], 5) == -.29760 and
             round(rep["first_step"]["offset"], 5) == -.22816 and
             round(rep["first_step"]["integral"], 6) == -.058995, "First-step lag")

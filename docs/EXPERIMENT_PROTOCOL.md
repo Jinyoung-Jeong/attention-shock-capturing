@@ -1,5 +1,7 @@
 # Locked experiment protocol
 
+This protocol covers the method study's benchmark (release v0.1.0). The conditions and time grids of the interaction study are listed in the [study guide](../study/README.md).
+
 ## One-dimensional inviscid Burgers
 
 - Equation: `u_t + (u^2/2)_x = 0` on the periodic interval `[0,1]`.

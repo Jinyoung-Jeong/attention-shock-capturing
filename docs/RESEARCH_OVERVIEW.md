@@ -36,7 +36,7 @@ not errors in the baseline shock travel. The extraction method matters.
 
 **Selection is not physical response accuracy.** Figure 4 pairs attention
 weights with actual flux responses at identical inputs. None of the 216
-local-perturbation conditions meets the joint 25% criterion; the median central
+local-perturbation conditions (72 at each target Courant number) meets the joint 25% criterion; the median central
 relative response error is 0.975 at target Courant number 1.6. Attention weights
 describe how candidates are selected; signed influence also depends on the
 projected values and direct query contribution.

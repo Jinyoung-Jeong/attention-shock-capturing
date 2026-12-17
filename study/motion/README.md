@@ -27,7 +27,7 @@ The checker applies the eligible-window count and spread criteria to all 4,956 m
 
 ### Appendix G.1 and Table XVII
 
-The `common` files contain the late-time records for the original frozen model (`seed=-1`). The two historical method labels are `submitted_selected` for the primary fit and `two_affine` for the alternative fit. The archive includes rejected windows and uncovered cases.
+The `common` files contain the late-time records for the original frozen model (`seed=-1`). The method labels are `selected_profile` for the primary fit (the paper's selected-profile extraction) and `two_affine` for the alternative fit. The archive includes rejected windows and uncovered cases.
 
 1. [all_reference_calibration.csv](common/all_reference_calibration.csv) contains the primary reference diagnostics at three window widths. The checker re-evaluates the position, state and search-bound tests. The two-affine calculation uses archived `ref_calibrated` flags.
 2. [all_window_fits.csv](common/all_window_fits.csv) contains 11,376 fitted windows. The checker reapplies eligibility for each width (4, 6, 8). RMS divided by A must be at most 0.05 and the jump divided by A at least 0.2. The two-affine file already normalizes RMS and jump. Valid input, successful reference calibration and a fit away from the search bounds are required.

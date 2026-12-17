@@ -42,7 +42,7 @@ Cell averages advance with one shared flux per face,
 
 <p align="center">u<sub>i</sub><sup>n+1</sup> = u<sub>i</sub><sup>n</sup> − λ (F̂<sub>i+1/2</sub> − F̂<sub>i−1/2</sub>),  λ = Δt/Δx,</p>
 
-so the total is conserved by construction. Attention combines six candidate cells, i−2 to i+3. The query describes the interface: the two adjacent states, their mean and jump, λ and the signed local Courant number ν̄ = λ(u<sub>i</sub> + u<sub>i+1</sub>)/2. Keys add each candidate's position and its distance a<sub>j</sub> = d<sub>j</sub> + ν̄ from the estimated departure point of the backward characteristic. Four heads of dimension eight feed an MLP decoder. The network has 7,585 parameters, and the same weights serve every face and step.
+so the total is conserved by construction. Attention combines six candidate cells, i−2 to i+3. The query describes the interface: the two adjacent states and their fluxes, their mean and jump, λ and the signed local Courant number ν̄ = λ(u<sub>i</sub> + u<sub>i+1</sub>)/2. Keys describe each candidate: its state, flux and local Courant number, a smoothness indicator, its deviation from the interface mean, its position d<sub>j</sub> and its distance a<sub>j</sub> = d<sub>j</sub> + ν̄ from the estimated departure point of the backward characteristic. Values carry each candidate's state, flux and local Courant number. Four heads of dimension eight feed an MLP decoder, which also receives the query. The network has 7,585 parameters, and the same weights serve every face and step.
 
 Because the inputs are explicit, the study can both observe and change how surrounding states are aggregated:
 
@@ -53,6 +53,12 @@ Because the inputs are explicit, the study can both observe and change how surro
 | Uniform weights | every head set to 1/6 | excess upward variation near the shock | 0.026 → 0.277 (median) |
 | Zero context; frozen weights | context removed; weights fixed at their initial faces | median local-field error over t/t<sub>a</sub> = 1.25–2 | larger in 12/12 full trajectories; restarts with frozen weights larger in 30/36 after four updates |
 | Local perturbations | one cell ±ε | central and one-sided flux responses | 0/72 within 25% (0/216 over all three targets) |
+
+<p align="center">
+  <img src="docs/assets/figure-05.png" width="720" alt="Figure 5. (a–c) Adjacent-state mean, front speed and additional displacement when only the supplied transport input is scaled by 0.75 or 1.25. (d, e) Velocity profiles with uniform weights at t/ta = 1.5 and 2. (f) Excess upward variation normalized by the initial jump.">
+</p>
+
+*Figure 5 of the paper, Case 9 at target Courant number 1.6. Scaling only the supplied transport input (λ<sub>in</sub> = 0.75λ or 1.25λ) changes the adjacent states and the front speed (a, b). At t/t<sub>a</sub> = 2 the tracked additional displacement is +0.191 and −0.167 cells and the state integral +0.234 and −0.223 cells (c). Uniform weights add oscillations to the left of the shock (d, e) and raise the excess upward variation (f).*
 
 ## Quick start
 
@@ -77,7 +83,7 @@ python -m pip install -e ".[dev]"
 python scripts/smoke_test.py           # CPU check with the earlier benchmark's sample models
 ```
 
-The package needs Python 3.10+ and PyTorch 2.14 or later (below 3); use a matching CUDA build for GPU runs. The [recorded environment](environment/EXPERIMENT_ENVIRONMENT.md) lists the versions used for the reported runs.
+The package needs Python 3.10+ and PyTorch 2.14 or later (below 3). Use a matching CUDA build for GPU runs; on a CPU-only machine, install PyTorch from its CPU index first (`python -m pip install torch --index-url https://download.pytorch.org/whl/cpu`). The [recorded environment](environment/EXPERIMENT_ENVIRONMENT.md) lists the versions used for the reported runs.
 
 ## Where the paper is in the code
 

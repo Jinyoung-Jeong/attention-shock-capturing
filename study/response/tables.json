@@ -11,7 +11,7 @@
     "rows": [
       [
         "0.4",
-        "Submitted",
+        "Selected profile",
         "24/24",
         "19/24",
         "0.02169",
@@ -27,7 +27,7 @@
       ],
       [
         "0.8",
-        "Submitted",
+        "Selected profile",
         "24/24",
         "18/24",
         "0.03201",
@@ -43,7 +43,7 @@
       ],
       [
         "1.6",
-        "Submitted",
+        "Selected profile",
         "22/24",
         "13/22",
         "0.06760",
@@ -273,8 +273,8 @@
       "Cells",
       "Target $C$",
       "$\\beta$",
-      "$D$: submitted",
-      "$I$: submitted",
+      "$D$: selected profile",
+      "$I$: selected profile",
       "$D$: two affine",
       "$I$: two affine"
     ],
