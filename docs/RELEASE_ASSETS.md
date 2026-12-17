@@ -34,7 +34,8 @@ python -m zipfile -e ../release_assets/reported_checkpoints.zip .
 
 The verifier checks downloaded files; it does not download missing archives.
 Data appear under `artifacts/production/data/`, and checkpoints under
-`artifacts/production/runs/`. Return to the
+`artifacts/production/runs/` (the ordered-stencil MLP controls under
+`artifacts/production/control_runs/`). Return to the
 [evaluation command](REPRODUCIBILITY.md#2-evaluate-released-models--no-retraining)
 after extraction. Extract into a fresh copy if these paths already contain
 your own results, to avoid overwriting matching files.
@@ -60,6 +61,8 @@ update the `data.directory` field in the YAML configuration.
 
 For example: `python -m zipfile -e ../release_assets/burgers_2d_train.zip .`
 The same command applies to the other ZIPs, including `reported_checkpoints.zip`.
+
+The datasets and checkpoints are released under [CC BY 4.0](../LICENSE-DATA.md).
 
 The checkpoint archive contains inference weights and public metadata only.
 Optimizer and scheduler states are excluded because the paper reports trained

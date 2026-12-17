@@ -27,6 +27,7 @@ identifier is available.
 - [x] Run `python -I -B study/metrology/check_windows.py --refit-motion` to completion in a fresh environment: all acceptance decisions agree.
 - [x] Regenerate `MANIFEST.sha256` after every change to the repository.
 - [x] Check every relative link and anchor in the Markdown and HTML documents.
+- [x] State the reuse terms: MIT for the code, CC BY 4.0 for the data and checkpoints (`LICENSE-DATA.md`).
 - [ ] Add the journal reference and DOI to `CITATION.cff` and the README after publication.
 
 Do not add manuscript Word files, tracked revisions, internal comments, review

@@ -4,7 +4,7 @@ How do the states carried by a rarefaction reach a shock and change its trajecto
 
 ![Reference and learned state histories, fitted front speed and displacement for Case 9](../docs/assets/figure-02.svg)
 
-For Case 9 at target 1.6, tracked baseline motion is 3.56904 cells. Integration of the fitted adjacent states yields 3.52676 cells. Comparing the signs of the smaller changes caused by an intervention gives 50/70 agreements for the selected extraction and 46/70 for the two-affine extraction. These comparisons use common accepted intervals. None of the 216 local perturbation probes meets the joint 25% test. Attention weights describe candidate selection. They cannot substitute for a signed response measurement.
+For Case 9 at target 1.6, tracked baseline motion is 3.56904 cells. Integration of the fitted adjacent states yields 3.52676 cells. Across the 12 cases and three target Courant numbers, comparing the signs of the smaller changes caused by an intervention gives 50/70 agreements for the selected extraction and 46/70 for the two-affine extraction. These comparisons use common accepted intervals. None of the 216 local perturbation probes meets the joint 25% test. Attention weights describe candidate selection. They cannot substitute for a signed response measurement.
 
 ## First run
 
@@ -26,7 +26,7 @@ The manifest verifies the listed bytes. Use a checksum from a trusted channel to
 | Figs. 2–3, 6, 8 and Tables IV–V, VII | [Transport](transport/README.md), [saved states](history/README.md) | Front motion, one-sided states, 512-field weight diagnostics, distance and wave classes, 648 short restarts (108 starting states × six arms, compared after one and four updates) and plot-ready exports |
 | Fig. 4, Figs. 11–12 and Appendix D.6 | [Matched responses](response/README.md) | Inputs, attention and response profiles, perturbation gates and face IDs. [Fig. 4](../docs/assets/figure-04.svg) is an author-supplied reference graphic. |
 | Fig. 5 and Table VI | [Motion](motion/README.md), [transport controls](transport/README.md) | Selected fronts, paired cases, additional displacement and variation. [Panel data and optional plot](motion/figure5.py) |
-| Fig. 7 and Appendix B | [Validation profiles](history/check_inputs.py), [ensemble](benchmarks/README.md) | Generation rule and first three validation profiles. The historical online training sample list is unavailable. |
+| Fig. 7 and Appendix B | [Validation profiles](history/check_inputs.py), [ensemble](benchmarks/README.md) | Generation rule and the first three of the 512 fields generated from seed 42 onward. The historical online training sample list is unavailable. |
 | Appendix C.1–C.3 | [Calibration and search](metrology/README.md), [front fits](motion/README.md) | Search ranges, fit routines, 1,296 synthetic tests, 4,956 reference windows and all 66 rejected rows. Includes retained and excluded measurement records. |
 | Appendix E, Tables VIII–XI | [Benchmark evidence](benchmarks/README.md) | Initial and reference fields, method outputs, step/grid sweeps and historical GPU repeats |
 | Appendix F, Tables XII–XVI and Figs. 9–10 | [Refinement, variation and cost](benchmarks/README.md) | Saved fields, linearized updates, amplification curves, variation time series, classical comparisons and graded grids |

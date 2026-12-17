@@ -27,8 +27,9 @@ The rarefaction–shock interaction study adds these terms.
 | arrival time t<sub>a</sub> | Time at which the leading edge of the rarefaction reaches the shock, t<sub>a</sub> = 2g/A; the final time is T = 2t<sub>a</sub> |
 | adjacent states u<sub>L</sub>, u<sub>R</sub> | States immediately to the left and right of the shock, fitted at the tracked front |
 | selected-profile and two-affine extractions | The two front-extraction methods compared in the study (Appendices C and G.1) |
-| additional displacement | Change in front separation from the unmodified learned calculation, accumulated after t/t<sub>a</sub> = 1.25, and compared with the time integral of the change in the adjacent-state mean |
+| additional displacement | Change in front separation from the unmodified learned calculation over the longest interval within t/t<sub>a</sub> = 1.25–2 that both front extractions accept (it starts after 1.25 in 42 of the 70 comparisons), compared with the time integral of the change in the adjacent-state mean |
 
-The Python package is named `transport_attention_fv`. Historical project names,
-experiment-arm letters, personal directory labels, and manuscript revision names
-are intentionally omitted. No compatibility alias changes the numerical model.
+The Python package is named `transport_attention_fv`. Module and identifier names
+omit historical project names, personal directory labels and manuscript revision
+names. Archived files of the time controls keep their labels A, B and C, defined in
+[`study/response`](../study/response/README.md). No compatibility alias changes the numerical model.

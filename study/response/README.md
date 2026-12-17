@@ -39,4 +39,4 @@ The target face sits at zero on the horizontal axis. Subtract 0.5 from each inte
 
 The additional [path allocations](profiles/path_allocations.csv), [logit statistics](profiles/centered_logits.csv), [constant-state law](time/constant_law.csv) and [factorial controls](time/representative_factorial.csv) support inspection of the reported diagnostics. The script checks their file digests. It does not regenerate every intermediate diagnostic. For the separate time controls, A uses the baseline step and input, B varies the input alone and C varies both. The local step ratio and target Courant number are distinct.
 
-[sources.json](sources.json) records original basenames, SHA-256 digests, transformations and output digests. Keep the CSV bytes and line endings unchanged. The source archive and research directory are unnecessary for these checks.
+[sources.json](sources.json) records source labels, SHA-256 digests, transformations and output digests. Keep the CSV bytes and line endings unchanged. The source archive and research directory are unnecessary for these checks.

@@ -1,5 +1,8 @@
 # Result-file index
 
+These files belong to the method study's benchmark (release v0.1.0). The
+interaction study's data and checks start at [`study/`](../study/README.md).
+
 ## Main-text evidence
 
 | File | Reported quantity |

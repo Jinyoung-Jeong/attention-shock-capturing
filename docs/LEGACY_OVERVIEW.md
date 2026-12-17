@@ -16,8 +16,9 @@ The repository is named `attention-shock-capturing`; the Python package remains
 
 The method keeps the finite-volume flux-difference update fixed and learns one
 shared numerical flux at each cell face. Attention acts as a state-dependent
-information stencil: the local state and CFL-based transport scale determine
-which upstream candidate cells contribute to the face flux.
+information stencil over six candidate cells on both sides of each face: the
+local state and CFL-based transport scale determine how much each candidate,
+mostly the upstream ones, contributes to the face flux.
 
 ## Scope
 
@@ -45,8 +46,8 @@ docs/                        Terminology, protocol, and reproducibility notes
 environment/                 Reported software and hardware environment
 ```
 
-Manuscript files, tracked revisions, internal review material, plotting code,
-and figure-layout scripts are intentionally not part of this repository.
+For the method study, manuscript files, tracked revisions, internal review
+material, plotting code and figure-layout scripts are not part of this repository.
 
 ## Installation
 
