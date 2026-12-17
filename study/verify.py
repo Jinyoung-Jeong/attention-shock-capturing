@@ -47,6 +47,11 @@ def main():
     verify_manifest()
     if args.hashes_only:
         return
+    try:
+        import numpy  # noqa: F401  (the data checks need it; the hash check does not)
+    except ImportError:
+        sys.exit("The data checks need NumPy: python -m pip install numpy\n"
+                 "(or add --hashes-only to check the files alone).")
     if not __debug__:
         raise RuntimeError("Use the default Python optimizer settings for all checks.")
     for relative in TASKS:
