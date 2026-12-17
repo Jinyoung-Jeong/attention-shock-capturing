@@ -1,6 +1,6 @@
 /* Hallmark · v2.0.0 · genre: editorial · theme: Almanac (manual, scripts unavailable) · shape: research field guide · hero: Stage · job: inspect evidence and reproduce · signature: author-supplied rarefaction/shock figure · motion: none */
 /* Hallmark · pre-emit critique: P5 H4 E4 S5 R5 V4 · weakest: H, long research title moved to colophon so the question and code path lead. */
-/* Revision 2026-12-18 · paper title, authors and review status return to the hero; series context added; figure panels cropped in CSS for legibility (figure files unchanged); fonts served as WOFF2 and linked directly. */
+/* Revision 2026-12-18 · findings lead the hero, code follows; figure panels cropped in CSS for legibility (figure files unchanged); fonts served as WOFF2 and linked directly. */
 /* Hallmark · waive 59 · research ledger uses rules to group three successive physical quantities; these rows intentionally stay closer than independent sections. */
 * { box-sizing: border-box; }
 html { overflow-x: clip; scroll-padding-top: var(--space-lg); }
@@ -64,21 +64,11 @@ code { font-family: var(--font-code); font-size: 0.875rem; overflow-wrap: anywhe
 .study-title { font-size: 1.25rem; max-width: 62ch; }
 .footer p + p { margin-top: var(--space-sm); font-size: 1rem; }
 .footer div { margin-top: var(--space-lg); }
-.eyebrow { font-family: var(--font-display); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-accent-2); margin-bottom: var(--space-lg); }
-.paper { margin-top: var(--space-xl); padding-top: var(--space-md); border-top: 1px solid var(--color-rule-2); max-width: 46ch; }
-.paper-title { font-family: var(--font-display); font-weight: 600; color: var(--color-ink); font-size: 1.125rem; line-height: 1.35; }
-.paper-authors { margin-top: var(--space-xs); font-size: 1rem; line-height: 1.45; color: var(--color-muted); }
 .panel { display: block; aspect-ratio: 481.92 / 357.12; overflow: hidden; background: #fff; }
 .panel img { width: 200%; max-width: none; }
 .panel-b img { transform: translateX(-50%); }
 .panel-c img { transform: translateY(-50%); }
 .panel-d img { transform: translate(-50%, -50%); }
-.series { padding-block: var(--space-2xl) var(--space-3xl); }
-.series h2 { font-size: 1.5rem; letter-spacing: -0.01em; max-width: none; margin-bottom: var(--space-lg); }
-.series-list { list-style: none; padding: 0; margin: 0; border-top: 2px solid var(--color-rule-2); }
-.series-list li { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--space-xl); align-items: baseline; padding-block: var(--space-lg); border-bottom: 1px solid var(--color-rule); }
-.series-list p { max-width: 75ch; }
-.series .caption { margin-top: var(--space-md); }
 .panel-ref { display: inline-block; margin-left: 0.35em; font-family: var(--font-display); font-size: 0.875rem; color: var(--color-muted); white-space: nowrap; }
 .evidence-figure { margin-top: var(--space-2xl); padding: var(--space-xl); background: var(--color-sheet); border-top: 2px solid var(--color-rule-2); }
 .panel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg) var(--space-xl); }
@@ -109,7 +99,6 @@ code { font-family: var(--font-code); font-size: 0.875rem; overflow-wrap: anywhe
   .response-figure { padding: var(--space-sm); }
   .response-section { padding-block: var(--space-section); }
   .result-number { font-size: clamp(2rem, 8vw, 3rem); white-space: nowrap; }
-  .series-list li { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
   .panel-grid { grid-template-columns: minmax(0, 1fr); }
   .evidence-figure { padding: var(--space-sm); }
   .figure-scroll img { min-width: 640px; }
