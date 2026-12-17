@@ -24,6 +24,7 @@ identifier is available.
 - [x] Run `python -I -B study/verify.py`: SHA-256 of every file and the eight data checks (one documented last-decimal note, Table XX).
 - [x] Run `python -I -B study/history/replay.py --all` on the CPU: 36 histories with identical failure masks.
 - [x] Run `python -m pytest` and `python scripts/smoke_test.py` in a fresh environment.
+- [x] Run `python -I -B study/metrology/check_windows.py --refit-motion` to completion in a fresh environment: all acceptance decisions agree.
 - [x] Regenerate `MANIFEST.sha256` after every change to the repository.
 - [x] Check every relative link and anchor in the Markdown and HTML documents.
 - [ ] Add the journal reference and DOI to `CITATION.cff` and the README after publication.

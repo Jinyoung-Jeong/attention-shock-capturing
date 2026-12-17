@@ -51,7 +51,7 @@ Because the inputs are explicit, the study can both observe and change how surro
 | Attention weights | nothing | upstream centroid; concentration by wave type | r = 0.97 with transport scale; 0.431 vs 0.242 |
 | Transport input λ<sub>in</sub> = βλ | only the supplied Δt/Δx (β = 0.75, 1.25) | adjacent states, front speed, extra displacement | same sign in 13/22 (50/70 over all targets) |
 | Uniform attention weights | every head's weights set to 1/6 | excess upward variation near the shock | 0.026 → 0.277 (median) |
-| Zero context; frozen attention weights | attention context removed; or attention weights held at their initial values on the same faces, heads and candidates while values and queries update | median local-field error over t/t<sub>a</sub> = 1.25–2 | larger in 12/12 full trajectories; in matched restarts, frozen attention weights larger in 30/36 after four updates |
+| Zero context; frozen attention weights | attention context removed; or attention weights held at their initial values on the same faces, heads and candidates while values and queries update | median local-field error over t/t<sub>a</sub> = 1.25–2 | larger in 12/12 rollouts from t = 0, each median over the frames that remain finite (Case 5's zero-context rollout fails at its last update); in matched restarts, frozen attention weights larger in 30/36 after four updates |
 | Local perturbations | one cell ±ε | central and one-sided flux responses | 0/72 within 25% (0/216 over all three targets) |
 
 <p align="center">
