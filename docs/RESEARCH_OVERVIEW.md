@@ -36,7 +36,7 @@ not errors in the baseline shock travel. The extraction method matters.
 
 **Selection is not physical response accuracy.** Figure 4 pairs attention
 weights with actual flux responses at identical inputs. None of the 216
-local-perturbation conditions meets the joint 25% criterion; the median central
+local-perturbation conditions (72 at each target Courant number) meets the joint 25% criterion; the median central
 relative response error is 0.975 at target Courant number 1.6. Attention weights
 describe how candidates are selected; signed influence also depends on the
 projected values and direct query contribution.
@@ -53,11 +53,13 @@ are supplied author figures, copied without redrawing or changing their data.
 | Original frozen 1D model | [`checkpoints/samples/burgers_1d_frozen_paper.pt`](../checkpoints/samples/burgers_1d_frozen_paper.pt) | Inference from the converted original checkpoint |
 | General diagnostics on that checkpoint | [Frozen-model command](REPRODUCIBILITY.md#attention-and-physical-diagnostics) | Public diagnostics on production test data; not the complete current interaction protocol |
 | Three-seed benchmark and controls | [Reproduction guide](REPRODUCIBILITY.md), [release assets](RELEASE_ASSETS.md), [CSV index](../results/INDEX.md) | The earlier benchmark release, including 2D scalar Burgers and shallow-water extensions |
-| Current interaction figures and revision diagnostics | Figures 2 and 4 above; descriptive results on this page | Figure-specific replay scripts and raw diagnostic data are not included in this documentation update |
+| Interaction data, Fig. 1–12 and Tables I–XXV | [Data and code index](../study/README.md) | Numerical inputs, data checks and optional replay paths |
+| Calibration, including rejected windows | [Appendix C](../study/metrology/README.md) | Synthetic and reference gates, original search settings and selected-profile fits |
+| Intervention signs and perturbation responses | [Motion](../study/motion/README.md) and [responses](../study/response/README.md) | Joint intervals, response scores and the Table XX rounding note |
 
 The original model and the separately trained seeds must not be mixed when
 reproducing a reported result. The original training seed was not recorded;
-the released frozen weights allow inference but cannot reconstruct that
+the released frozen checkpoint allows inference but cannot reconstruct that
 unrecorded training initialization.
 
 ## What the evidence does not establish
@@ -72,14 +74,17 @@ unrecorded training initialization.
 
 ## Start with a runnable check
 
-Follow [installation](../README.md#installation), then run:
+From the repository root, with Python 3.10+ and NumPy:
 
 ```bash
-python scripts/smoke_test.py
+python -I -B study/verify.py
 ```
 
-This CPU check uses the included three primary sample checkpoints. It does not
-use the original frozen-paper checkpoint and does not retrain a model. For that
-checkpoint, follow the separate diagnostic command linked in the map above.
+This checks the SHA-256 of every file and recomputes the measurements behind
+the figures and tables without loading a model. To check the installed package
+on the CPU, follow [installation](../README.md#installation) and run
+`python scripts/smoke_test.py`. That check uses the three primary sample
+checkpoints of the earlier benchmark, not the frozen model of this study; to
+rerun the frozen model, use [the replay](../study/history/README.md#optional-model-replay).
 
 [Repository](../README.md) | [Reproduction guide](REPRODUCIBILITY.md) | [Result index](../results/INDEX.md)

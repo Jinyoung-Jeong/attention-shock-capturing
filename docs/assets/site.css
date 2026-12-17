@@ -1,7 +1,3 @@
-/* Hallmark · v2.0.0 · genre: editorial · theme: Almanac (manual, scripts unavailable) · shape: research field guide · hero: Stage · job: inspect evidence and reproduce · signature: author-supplied rarefaction/shock figure · motion: none */
-/* Hallmark · pre-emit critique: P5 H4 E4 S5 R5 V4 · weakest: H, long research title moved to colophon so the question and code path lead. */
-/* Revision 2026-12-18 · findings lead the hero, code follows; figure panels cropped in CSS for legibility (figure files unchanged); fonts served as WOFF2 and linked directly. */
-/* Hallmark · waive 59 · research ledger uses rules to group three successive physical quantities; these rows intentionally stay closer than independent sections. */
 * { box-sizing: border-box; }
 html { overflow-x: clip; scroll-padding-top: var(--space-lg); }
 body { overflow-x: clip; margin: 0; background: var(--color-paper); color: var(--color-ink-2); font-family: var(--font-body); font-size: 18px; line-height: 1.55; font-synthesis: none; }
@@ -32,6 +28,9 @@ nav a { padding-block: var(--space-xs); }
 figure { margin: 0; min-width: 0; }
 figure a { display: block; }
 img { display: block; width: 100%; height: auto; }
+video { display: block; width: 100%; height: auto; background: var(--color-sheet); }
+.motion-figure { margin-top: var(--space-2xl); background: var(--color-sheet); padding: var(--space-xl); border-top: 2px solid var(--color-rule-2); }
+.motion-figure figcaption, .response-figure figcaption { margin-top: var(--space-md); }
 .hero-figure { padding: var(--space-md); background: var(--color-sheet); border-top: 2px solid var(--color-rule-2); }
 figcaption, .caption { font-size: 1rem; line-height: 1.45; color: var(--color-muted); }
 figcaption { margin-top: var(--space-md); }
@@ -96,7 +95,7 @@ code { font-family: var(--font-code); font-size: 0.875rem; overflow-wrap: anywhe
   .ledger li p { grid-column: 2; }
   .paths a { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
   .paths a > :last-child { grid-column: 1; }
-  .response-figure { padding: var(--space-sm); }
+  .response-figure, .motion-figure { padding: var(--space-sm); }
   .response-section { padding-block: var(--space-section); }
   .result-number { font-size: clamp(2rem, 8vw, 3rem); white-space: nowrap; }
   .panel-grid { grid-template-columns: minmax(0, 1fr); }

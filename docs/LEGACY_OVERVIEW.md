@@ -1,5 +1,7 @@
 # Attention Is All You Need (to Avoid Spurious Oscillations)
 
+> This page describes the method study and its benchmark release (v0.1.0). The [repository README](../README.md) leads with the rarefaction–shock interaction study.
+
 Research code, trained models, datasets, and numerical results for the accompanying
 paper. The method learns a **CFL-conditioned attention flux** for conservative,
 large-time-step shock capturing.
@@ -14,8 +16,9 @@ The repository is named `attention-shock-capturing`; the Python package remains
 
 The method keeps the finite-volume flux-difference update fixed and learns one
 shared numerical flux at each cell face. Attention acts as a state-dependent
-information stencil: the local state and CFL-based transport scale determine
-which upstream candidate cells contribute to the face flux.
+information stencil over six candidate cells on both sides of each face: the
+local state and CFL-based transport scale determine how much each candidate,
+mostly the upstream ones, contributes to the face flux.
 
 ## Scope
 
@@ -43,8 +46,8 @@ docs/                        Terminology, protocol, and reproducibility notes
 environment/                 Reported software and hardware environment
 ```
 
-Manuscript files, tracked revisions, internal review material, plotting code,
-and figure-layout scripts are intentionally not part of this repository.
+For the method study, manuscript files, tracked revisions, internal review
+material, plotting code and figure-layout scripts are not part of this repository.
 
 ## Installation
 
@@ -169,8 +172,8 @@ to choose the appropriate checkpoint.
 Please cite **“Attention Is All You Need (to Avoid Spurious Oscillations)”** by
 Jinyoung Jeong, Joseph B. Choi, Xinlun Cheng, H. S. Udaykumar, Sanghun Choi,
 and Stephen S. Baek when using this work. Citation metadata are provided in
-[`CITATION.cff`](../CITATION.cff); the paper link will be added when the preprint
-becomes available.
+[`CITATION.cff`](../CITATION.cff); the preprint is
+[arXiv:2609.13531](https://arxiv.org/abs/2609.13531).
 
 The source code is released under the [MIT License](../LICENSE), retaining the
 original code's copyright notice. This software license is separate from the

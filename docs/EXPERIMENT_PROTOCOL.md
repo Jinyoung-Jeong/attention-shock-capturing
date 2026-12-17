@@ -1,12 +1,17 @@
 # Locked experiment protocol
 
+This protocol covers the method study's benchmark (release v0.1.0). The conditions and time grids of the interaction study are listed in the [study guide](../study/README.md).
+
 ## One-dimensional inviscid Burgers
 
 - Equation: `u_t + (u^2/2)_x = 0` on the periodic interval `[0,1]`.
 - Learning grid: 256 cells.
 - Initial conditions: 2--6 periodic top hats with exact cell averages.
 - Data: 2,048 training, 256 validation, and 256 test trajectories.
-- Reference: periodic Lax--Hopf entropy solution converted to cell averages.
+- Reference: periodic Lax--Hopf entropy solution. At each output time a cell value
+  averages the pointwise solution at eight midpoints of the cell
+  (`lax_hopf_quadrature: 8`), which need not equal the exact cell average in a cell
+  containing a shock. The initial top hats are exact cell averages.
 
 ## Directional two-dimensional scalar Burgers transport
 
@@ -40,7 +45,9 @@ Evaluation reaches a common final time at CFL 0.4, 0.8, 1.2, 1.6, 2.4, and
 and 2.8 are evaluation-only stress tests outside the training range.
 
 The YAML files under `configs/production/` are authoritative for numerical
-hyperparameters, data splits, random seeds, and checkpoint selection.
+hyperparameters, data splits and random seeds. Evaluation uses
+`checkpoint_best_large_step.pt`: the checkpoint with the fewest large-time-step
+validation failures, ties broken by the median validation L2 error.
 
 ## Conservation reporting
 

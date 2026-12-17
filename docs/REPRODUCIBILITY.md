@@ -1,5 +1,13 @@
 # Reproduction guide
 
+## Rarefaction–shock interaction
+
+Follow the [study index](../study/README.md). Run `python -I -B study/verify.py`
+from the repository root with NumPy to check the study without retraining.
+The additional model run requires the public model dependencies.
+
+## Earlier benchmark
+
 This guide describes the existing benchmark release. For the current
 state-transport and shock-motion study, first check the
 [study-to-code map](RESEARCH_OVERVIEW.md#study-to-code-map).
@@ -57,6 +65,9 @@ To inspect the original paper's fixed 1D checkpoint instead:
 ```text
 python scripts/diagnose.py --config configs/production/burgers_1d.yaml --checkpoint checkpoints/samples/burgers_1d_frozen_paper.pt --output outputs/frozen_paper_diagnostics --device cuda:0
 ```
+
+Pass a separate `--output` whenever `--checkpoint` names another model; without
+it the results go to the seed-2027 run folder and replace its diagnostics.
 
 This uses the public diagnostic implementation and production test data; it is
 not a rerun of the original paper's entire evaluation protocol.
