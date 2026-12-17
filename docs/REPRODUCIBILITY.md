@@ -66,8 +66,14 @@ To inspect the original paper's fixed 1D checkpoint instead:
 python scripts/diagnose.py --config configs/production/burgers_1d.yaml --checkpoint checkpoints/samples/burgers_1d_frozen_paper.pt --output outputs/frozen_paper_diagnostics --device cuda:0
 ```
 
-Pass a separate `--output` whenever `--checkpoint` names another model; without
-it the results go to the seed-2027 run folder and replace its diagnostics.
+`--checkpoint` needs its own `--output`: the script stops rather than write
+another model's results into a seed's run folder. It also stops when the output
+folder already holds diagnostics; pass `--overwrite` to replace them. Each
+diagnostics folder records the checkpoint's SHA-256, seed and training
+intervention in `metadata.json`, as each evaluation folder does, and
+`scripts/aggregate.py` refuses results whose record names another problem or
+seed than their folder. `interventions.csv` reports both `cfl_blind` and
+`cfl_blind_full`; the [results index](../results/INDEX.md) explains the difference.
 
 This uses the public diagnostic implementation and production test data; it is
 not a rerun of the original paper's entire evaluation protocol.
@@ -99,7 +105,10 @@ python scripts/generate_data.py --config configs/production/burgers_2d.yaml --de
 python scripts/generate_data.py --config configs/production/shallow_water_1d.yaml --device cuda:0
 ```
 
-Datasets are written below `artifacts/production/data/`.
+Datasets are written below `artifacts/production/data/`. A split that already
+exists is reused only when its SHA-256 matches the one recorded in that folder's
+`manifest.json`; otherwise the script stops. Move a damaged split aside, or pass
+`--force` to regenerate every split.
 
 ### Train and evaluate
 
@@ -109,6 +118,12 @@ python scripts/train.py --config configs/production/burgers_1d.yaml --seed 2027 
 
 Repeat for seeds 2028 and 2029 and the two extension configurations. Then use
 the evaluation and diagnostic commands in section 2 on the new checkpoints.
+
+Repeating an interrupted command resumes it from `checkpoint_latest.pt`. The
+checkpoint stores the random-number state and the count of skipped updates, so
+the resumed run draws the same batch order, strides and rollout starts as an
+uninterrupted one. A checkpoint saved without that state resumes on a new
+random sequence, and the script says so.
 
 ### Retrain mechanism controls
 

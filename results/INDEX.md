@@ -36,6 +36,13 @@ flux no longer depends on Δt. In the 2D Burgers model the keys and values keep
 time-step information only in part. The retrained CFL-blind controls in
 `main/retrained_mechanism_controls.csv` are 1D Burgers only.
 
+The `cfl_blind_full` switch removes the time ratio from every input of every
+model, the 2D keys and values included; in the 1D Burgers and shallow-water
+models it equals `cfl_blind`. `scripts/diagnose.py` reports both. The 2D row of
+`main/fixed_checkpoint_interventions.csv` was produced with `cfl_blind` and has
+not been rerun with `cfl_blind_full`; that rerun needs the 2D test data and the
+three released 2D checkpoints.
+
 Errors named `median_l2_successful` are conditioned on completed rollouts and
 must be interpreted together with `success_rate`. CFL 2.4 and 2.8 are
 evaluation-only stress tests rather than trained operating points.

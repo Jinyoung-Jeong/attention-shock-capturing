@@ -13,6 +13,7 @@ from torch.utils.data import DataLoader
 from transport_attention_fv.data import TrajectoryDataset
 from transport_attention_fv.models import BurgersFaceAttention1D, build_model
 from transport_attention_fv.numerics import conservative_update_1d
+from transport_attention_fv.provenance import checkpoint_provenance
 from transport_attention_fv.utils import load_tensor_file, load_yaml, resolve_path
 
 
@@ -49,6 +50,7 @@ def main() -> None:
     run = root / f"seed_{args.seed}"
     checkpoint = run / "checkpoint_best_large_step.pt"
     payload = load_tensor_file(checkpoint, map_location=device)
+    checkpoint_provenance(payload, config, checkpoint)
     model = build_model("burgers_1d", config["model"]).to(device)
     if not isinstance(model, BurgersFaceAttention1D):
         raise TypeError("The requested checkpoint is not an attention model")

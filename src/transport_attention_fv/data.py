@@ -7,7 +7,7 @@ import torch
 from torch.utils.data import Dataset
 
 from .equations import InviscidBurgers1D, ShallowWater1D
-from .utils import load_tensor_file
+from .utils import load_tensor_file, sha256_file
 from .initial_conditions import periodic_rectangles_2d, periodic_top_hats_1d, random_direction, shallow_water_segments_1d
 from .numerics import burgers_weno5_rhs_2d, integrate_to_times, shallow_water_weno5_flux
 
@@ -131,6 +131,19 @@ def generate_shallow_water_1d(config: dict, count: int, seed: int, path: Path, d
         {"problem": "shallow_water_1d", "grid_size": nx, "reference_grid": reference_nx,
          "base_cfl": base_cfl, "gravity": gravity},
     )
+
+
+def check_existing_split(path: Path, split: str, manifest: dict) -> None:
+    """Refuse to reuse a split whose bytes differ from the SHA-256 recorded when it was made."""
+    recorded = manifest.get("splits", {}).get(split, {}).get("sha256")
+    if recorded is None:
+        raise RuntimeError(f"{path} has no recorded SHA-256 in manifest.json. Move it aside or rerun with --force.")
+    actual = sha256_file(path)
+    if actual != recorded:
+        raise RuntimeError(
+            f"{path} does not match its recorded SHA-256 ({actual[:12]}… against {recorded[:12]}…) and may be "
+            "damaged. Move it aside or rerun with --force."
+        )
 
 
 def generate_split(problem: str, config: dict, count: int, seed: int, path: Path, device: torch.device) -> None:

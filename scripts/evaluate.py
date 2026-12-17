@@ -28,6 +28,7 @@ def main() -> None:
         config, args.config.resolve(), checkpoint, torch.device(args.device), run / "evaluation",
         include_baselines=not args.attention_only,
         attention_intervention="learned" if args.variant == "main" else args.variant,
+        retrained=args.variant != "main",
     )
 
 

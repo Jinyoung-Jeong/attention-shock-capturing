@@ -17,6 +17,7 @@ from transport_attention_fv.diagnostics import (
     subcell_shock_position_1_to_0,
 )
 from transport_attention_fv.models import build_model
+from transport_attention_fv.provenance import checkpoint_provenance
 from transport_attention_fv.training import advance_model
 from transport_attention_fv.utils import load_tensor_file, load_yaml, resolve_path, save_json
 
@@ -42,14 +43,21 @@ def main() -> None:
     parser.add_argument("--seed", default=2027, type=int)
     parser.add_argument("--checkpoint", type=Path, default=None)
     parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--overwrite", action="store_true", help="Replace diagnostics already in the output folder.")
     parser.add_argument("--device", default="cuda:0")
     args = parser.parse_args()
+    if args.checkpoint is not None and args.output is None:
+        parser.error(f"--checkpoint needs its own --output; the default folder belongs to the seed-{args.seed} run")
     config = load_yaml(args.config)
     problem = config["problem"]
     device = torch.device(args.device)
     run = resolve_path(args.config, config["output"]["directory"]) / problem / f"seed_{args.seed}"
     checkpoint = args.checkpoint or run / "checkpoint_best_large_step.pt"
+    output = args.output or run / "diagnostics"
+    if (output / "interventions.csv").exists() and not args.overwrite:
+        parser.error(f"{output} already holds diagnostics; choose another --output or pass --overwrite")
     payload = load_tensor_file(checkpoint, map_location=device)
+    provenance = checkpoint_provenance(payload, config, checkpoint)
     model = build_model(problem, config["model"]).to(device)
     model.load_state_dict(payload["model"])
     model.eval()
@@ -63,11 +71,15 @@ def main() -> None:
     if abs(stride * base_cfl - diagnostic_cfl) > 1.0e-8 or final_frame % stride:
         raise ValueError(f"diagnostic CFL {diagnostic_cfl} does not reach the common final frame")
     steps = final_frame // stride
-    output = args.output or run / "diagnostics"
     output.mkdir(parents=True, exist_ok=True)
 
     intervention_rows = []
-    for mode in ("learned", "uniform", "cfl_blind", "frozen_center"):
+    modes = ("learned", "uniform", "cfl_blind", "cfl_blind_full", "frozen_center")
+    save_json(output / "metadata.json", {
+        **provenance, "config": str(args.config), "interventions": list(modes),
+        "intervention_kind": "inference-time, on the trained checkpoint",
+    })
+    for mode in modes:
         errors, failures = [], 0
         for raw in loader:
             batch = {key: value.to(device) if torch.is_tensor(value) else value for key, value in raw.items()}

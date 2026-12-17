@@ -7,7 +7,7 @@ from pathlib import Path
 
 import torch
 
-from transport_attention_fv.data import generate_split
+from transport_attention_fv.data import check_existing_split, generate_split
 from transport_attention_fv.utils import load_yaml, resolve_path, runtime_manifest, save_json, sha256_file
 
 
@@ -39,7 +39,8 @@ def main() -> None:
     for split in ("train", "validation", "test"):
         path = root / f"{split}.pt"
         if path.exists() and not args.force:
-            print(f"skip existing {path}", flush=True)
+            check_existing_split(path, split, prior)
+            print(f"skip existing {path} (SHA-256 matches the manifest)", flush=True)
             continue
         split_config = dict(config["data"])
         split_factor_key = f"reference_factor_{split}"

@@ -21,6 +21,7 @@ from .numerics import (
     shallow_water_hll_flux,
     shallow_water_weno5_flux,
 )
+from .provenance import checkpoint_provenance, evaluation_label
 from .training import advance_model
 from .utils import load_tensor_file, resolve_path, save_json
 
@@ -137,6 +138,7 @@ def _summarize(records: list[dict]) -> list[dict]:
 def evaluate(
     config: dict, config_path: Path, checkpoint: Path, device: torch.device,
     output_dir: Path, include_baselines: bool = True, attention_intervention: str = "learned",
+    retrained: bool | None = None,
 ) -> None:
     problem = config["problem"]
     data_path = resolve_path(config_path, config["data"]["directory"]) / problem / "test.pt"
@@ -144,6 +146,8 @@ def evaluate(
     batch_size = int(config["evaluation"]["batch_size"])
     loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=0)
     payload = load_tensor_file(checkpoint, map_location=device)
+    provenance = checkpoint_provenance(payload, config, checkpoint)
+    attention_name = evaluation_label(config, attention_intervention, provenance["training_intervention"], retrained)
     model = build_model(problem, config["model"]).to(device)
     model.load_state_dict(payload["model"])
     model.eval()
@@ -160,14 +164,6 @@ def evaluate(
         if abs(stride * base_cfl - cfl) > 1.0e-8 or final_frame % stride:
             raise ValueError(f"CFL {cfl} is not an integer stride of base CFL {base_cfl}")
         steps = final_frame // stride
-        attention_name = (
-            str(config["evaluation"].get("method_label", "CFL-conditioned attention"))
-            if attention_intervention == "learned"
-            else {
-                "cfl_blind": "Retrained ablation: CFL-blind",
-                "uniform": "Retrained ablation: uniform attention",
-            }[attention_intervention]
-        )
         methods = [(attention_name, "attention", "fe")]
         if include_baselines:
             methods.extend(_methods(problem))
@@ -283,8 +279,8 @@ def evaluate(
         writer.writeheader()
         writer.writerows(summary)
     save_json(output_dir / "metadata.json", {
-        "checkpoint": checkpoint.name, "checkpoint_epoch": payload.get("epoch"),
+        **provenance, "checkpoint_epoch": payload.get("epoch"),
         "checkpoint_role": "best_large_step", "include_baselines": include_baselines,
-        "attention_intervention": attention_intervention,
+        "attention_intervention": attention_intervention, "method_label": attention_name,
         "conservation_definition": "Unweighted cell-sum error; maximum over independent components. Shallow-water h and q errors are also reported separately.",
     })

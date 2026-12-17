@@ -10,7 +10,14 @@ from .equations import ShallowWater1D
 from .numerics import burgers_godunov_flux, burgers_rusanov_flux, shallow_water_hll_flux
 
 
-Intervention = Literal["learned", "uniform", "cfl_blind", "frozen_center"]
+Intervention = Literal["learned", "uniform", "cfl_blind", "cfl_blind_full", "frozen_center"]
+# Time-ratio interventions. ``cfl_blind`` removes the time ratio from the query and the
+# characteristic alignment; in the 1D Burgers and shallow-water models it also zeroes the
+# local Courant features of keys and values. In the 2D Burgers model those key and value
+# features stay, so the flux still depends on the time step; this is the behaviour behind
+# the released diagnostics and is kept for reproducibility. ``cfl_blind_full`` removes the
+# time ratio from every input of every model.
+CFL_BLIND = ("cfl_blind", "cfl_blind_full")
 HeadIntervention = Literal["none", "uniform_attention", "zero_context"]
 
 
@@ -145,7 +152,7 @@ class BurgersFaceAttention1D(nn.Module):
             (up - state).abs() + (state - down).abs() + 1.0e-6 * (state.abs().mean(1, keepdim=True) + 1)
         )
         smoothness = torch.stack([torch.roll(smooth_field, -offset, -1) for offset in self.offsets], -1)
-        if intervention == "cfl_blind":
+        if intervention in CFL_BLIND:
             local_cfl = torch.zeros_like(local_cfl)
             alignment = position
             query = query.clone()
@@ -318,23 +325,28 @@ class BurgersFaceAttention2D(nn.Module):
         align_n = dn + nu_n[..., None]
         align_t = tangent + nu_t[..., None]
         smooth = torch.stack(candidate_smoothness, -1)
-        if intervention == "cfl_blind":
+        courant_n = lam[..., None] * bn[..., None] * values
+        courant_t = lam[..., None] * bt[..., None] * values
+        if intervention in CFL_BLIND:
             align_n, align_t = dn, tangent
             query = query.clone()
             query[..., 4:7] = 0
+            if intervention == "cfl_blind_full":
+                courant_n = torch.zeros_like(courant_n)
+                courant_t = torch.zeros_like(courant_t)
             intervention = "learned"
         normal_flux = 0.5 * bn[..., None] * values.square()
         tangent_flux = 0.5 * bt[..., None] * values.square()
         key = torch.stack(
-            (values, normal_flux, tangent_flux, lam[..., None] * bn[..., None] * values,
-             lam[..., None] * bt[..., None] * values, dn, tangent, smooth, values - mean[..., None],
+            (values, normal_flux, tangent_flux, courant_n,
+             courant_t, dn, tangent, smooth, values - mean[..., None],
              align_n, align_t, torch.sqrt(align_n.square() + align_t.square()),
              torch.exp(-0.5 * (align_n.square() + align_t.square()))),
             -1,
         )
         value = torch.stack(
-            (values, normal_flux, tangent_flux, lam[..., None] * bn[..., None] * values,
-             lam[..., None] * bt[..., None] * values), -1
+            (values, normal_flux, tangent_flux, courant_n,
+             courant_t), -1
         )
         center_index = self.normal_offsets.index(0) * len(self.tangent_offsets) + self.tangent_offsets.index(0)
         residual, weights = self.attention(query, key, value, intervention, frozen_index=center_index)
@@ -412,7 +424,7 @@ class ShallowWaterFaceAttention1D(nn.Module):
         state_scale = state.abs().mean((1, 2), keepdim=False)[:, None]
         smooth_field = second / (first + 1.0e-6 * (state_scale + 1))
         smooth = torch.stack([torch.roll(smooth_field, -offset, -1) for offset in self.offsets], -1)
-        if intervention == "cfl_blind":
+        if intervention in CFL_BLIND:
             reaches = torch.zeros_like(reaches)
             align_m = align_p = position
             query = query.clone()

@@ -12,7 +12,15 @@ from torch.utils.data import DataLoader
 from .data import TrajectoryDataset
 from .models import build_model
 from .numerics import conservative_update_1d, conservative_update_2d
-from .utils import load_tensor_file, resolve_path, runtime_manifest, save_json, seed_everything
+from .utils import (
+    capture_rng_state,
+    load_tensor_file,
+    resolve_path,
+    restore_rng_state,
+    runtime_manifest,
+    save_json,
+    seed_everything,
+)
 
 
 def advance_model(problem: str, model: nn.Module, state: torch.Tensor, dt: torch.Tensor, batch: dict, intervention: str = "learned") -> torch.Tensor:
@@ -174,6 +182,11 @@ def train(
         if (output_dir / "checkpoint_best_mixed.pt").exists():
             prior = load_tensor_file(output_dir / "checkpoint_best_mixed.pt", map_location="cpu")
             best_mixed = float(prior["validation_mixed_l2"])
+        skipped = int(resume.get("skipped", 0))
+        if "rng_state" in resume:
+            restore_rng_state(resume["rng_state"])
+        else:
+            print(f"{latest_path} has no random state; the resumed run draws a new sequence.", flush=True)
     new_log = not log_path.exists() or start_epoch == 0
     mode = "w" if new_log else "a"
     with log_path.open(mode, newline="", encoding="utf-8") as handle:
@@ -235,6 +248,7 @@ def train(
                 "optimizer": optimizer.state_dict(), "scheduler": scheduler.state_dict(), "config": config,
                 "training_intervention": intervention,
                 "validation_large": large, "validation_mixed_l2": mixed_l2,
+                "skipped": skipped, "rng_state": capture_rng_state(),
             }
             torch.save(payload, output_dir / "checkpoint_latest.pt")
             large_key = (large["failures"], large["median_l2"])

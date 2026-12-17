@@ -55,6 +55,39 @@ def seed_everything(seed: int, deterministic: bool = False) -> None:
         torch.backends.cudnn.benchmark = False
 
 
+def capture_rng_state() -> dict[str, Any]:
+    """Random-number states of Python, NumPy and PyTorch, stored as checkpoint-safe values."""
+    version, python_state, gauss = random.getstate()
+    _, keys, position, has_gauss, cached_gaussian = np.random.get_state()
+    return {
+        "python_version": int(version),
+        "python_state": torch.tensor(python_state, dtype=torch.int64),
+        "python_gauss": gauss,
+        "numpy_keys": torch.from_numpy(keys.astype(np.int64)),
+        "numpy_position": int(position),
+        "numpy_has_gauss": int(has_gauss),
+        "numpy_cached_gaussian": float(cached_gaussian),
+        "torch": torch.get_rng_state(),
+        "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
+    }
+
+
+def restore_rng_state(state: dict[str, Any]) -> None:
+    """Restore the states saved by :func:`capture_rng_state`."""
+    random.setstate((
+        state["python_version"],
+        tuple(int(value) for value in state["python_state"].tolist()),
+        state["python_gauss"],
+    ))
+    np.random.set_state((
+        "MT19937", state["numpy_keys"].cpu().numpy().astype(np.uint32), state["numpy_position"],
+        state["numpy_has_gauss"], state["numpy_cached_gaussian"],
+    ))
+    torch.set_rng_state(state["torch"].cpu())
+    if state["cuda"] and torch.cuda.is_available():
+        torch.cuda.set_rng_state_all([value.cpu() for value in state["cuda"]])
+
+
 def runtime_manifest() -> dict[str, Any]:
     result = {
         "python_pid": os.getpid(),

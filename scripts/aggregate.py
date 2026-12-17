@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from transport_attention_fv.provenance import check_run_identity
+
 
 def main() -> None:
     parser = argparse.ArgumentParser()
@@ -18,6 +20,7 @@ def main() -> None:
         for column in ("mean_depth_conservation_error", "mean_discharge_conservation_error"):
             if column not in frame:
                 frame[column] = float("nan")
+        check_run_identity(path, path.parts[-4], int(path.parts[-3].split("_")[-1]))
         frame.insert(0, "seed", int(path.parts[-3].split("_")[-1]))
         frame.insert(0, "problem", path.parts[-4])
         frames.append(frame)
@@ -60,6 +63,7 @@ def main() -> None:
         for column in ("mean_depth_conservation_error", "mean_discharge_conservation_error"):
             if column not in frame:
                 frame[column] = float("nan")
+        check_run_identity(path, path.parts[-6], int(path.parts[-3].split("_")[-1]))
         frame.insert(0, "seed", int(path.parts[-3].split("_")[-1]))
         frame.insert(0, "variant", path.parts[-4])
         frame.insert(0, "problem", path.parts[-6])
@@ -93,6 +97,7 @@ def main() -> None:
     attention_region_frames = []
     for path in sorted(args.runs.glob("*/seed_*/diagnostics/interventions.csv")):
         frame = pd.read_csv(path)
+        check_run_identity(path, path.parts[-4], int(path.parts[-3].split("_")[-1]))
         frame.insert(0, "seed", int(path.parts[-3].split("_")[-1]))
         frame.insert(0, "problem", path.parts[-4])
         intervention_frames.append(frame)
