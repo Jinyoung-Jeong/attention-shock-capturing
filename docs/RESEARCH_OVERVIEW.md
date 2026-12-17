@@ -59,7 +59,7 @@ are supplied author figures, copied without redrawing or changing their data.
 
 The original model and the separately trained seeds must not be mixed when
 reproducing a reported result. The original training seed was not recorded;
-the released frozen weights allow inference but cannot reconstruct that
+the released frozen checkpoint allows inference but cannot reconstruct that
 unrecorded training initialization.
 
 ## What the evidence does not establish

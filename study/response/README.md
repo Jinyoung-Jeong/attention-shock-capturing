@@ -12,7 +12,7 @@ The script recomputes the D.6 response errors and aggregates Appendix G from sav
 
 The nine tables have 44 rows and 259 displayed cells, including labels and paired entries. [tables.json](tables.json) keeps the English headings and cell strings of the article's tables. “Selected profile” and “Two affine” name the two front extractions, as in the paper. The code checks that regenerated rows agree at the displayed precision with the following documented exception.
 
-**Table XX, first row, Full.** The saved display is **0.015690**. The median from the accepted frames is **0.0156894914490718**, which rounds directly to **0.015689** at six decimal places. The checker prints this last-place difference and separately checks the underlying value. It leaves the archived display unchanged. The count of cases where Full has lower adjacent-state error remains 34/35 against Uniform and 33/35 against the ordered MLP. The source of the rounding difference has not been established.
+**Table XX, first row, Full.** The saved display is **0.015690**. The median over the 35 seed–case pairs, each first reduced to its median over the jointly accepted frames, is **0.0156894914490718**, which rounds directly to **0.015689** at six decimal places. The checker prints this last-place difference and separately checks the underlying value. It leaves the archived display unchanged. The count of cases where Full has lower adjacent-state error remains 34/35 against Uniform and 33/35 against the ordered MLP. The source of the rounding difference has not been established.
 
 | Location | Files | Aggregation |
 |---|---|---|

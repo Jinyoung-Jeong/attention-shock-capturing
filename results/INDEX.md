@@ -23,6 +23,16 @@
 | `paper_*` | Frozen 1D checkpoint consistency, shock-speed, rarefaction, and attention diagnostics |
 | `reference_audit_*` | Twofold reference-grid self-convergence audits |
 
+`main/fixed_checkpoint_interventions.csv` applies the `cfl_blind` switch of
+[`models.py`](../src/transport_attention_fv/models.py) to the trained checkpoints at
+inference. The switch removes the time ratio from the query and the characteristic
+alignment. In the 1D Burgers and shallow-water models it also zeroes the local
+Courant numbers (λ times the candidate wave speeds) in the keys and values, so the
+flux no longer depends on Δt. In the 2D Burgers model the keys and values keep
+λβu, so the flux still depends on Δt and the 2D `cfl_blind` row removes the
+time-step information only in part. The retrained CFL-blind controls in
+`main/retrained_mechanism_controls.csv` are 1D Burgers only.
+
 Errors named `median_l2_successful` are conditioned on completed rollouts and
 must be interpreted together with `success_rate`. CFL 2.4 and 2.8 are
 evaluation-only stress tests rather than trained operating points.

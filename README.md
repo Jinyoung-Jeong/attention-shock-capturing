@@ -5,12 +5,12 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](#quick-start)
 [![PyTorch 2.14+](https://img.shields.io/badge/PyTorch-2.14%2B-ee4c2c.svg)](https://pytorch.org/)
 
-**A shock moves according to the states delivered to its two sides. We follow those states from an arriving rarefaction to the front with a conservative learned flux whose aggregation of surrounding cells can be observed and changed.**
+**How does an incoming rarefaction change a shock's motion?** In the inviscid Burgers equation, a shock travels at the mean of the states immediately to its left and right, so the question becomes how the rarefaction changes those states. We follow them with a conservative learned flux whose aggregation of surrounding cells can be observed and changed.
 
 [Quick start](#quick-start) · [Findings](#at-a-glance) · [Reproduce the paper](#reproduce-the-paper) · [Research page](https://jinyoung-jeong.github.io/attention-shock-capturing/) · [Series](#part-of-a-series)
 
 <p align="center">
-  <img src="docs/assets/interaction-case9.gif" width="900" alt="Rarefaction–shock interaction, Case 9 at target Courant number 1.6. Left: velocity near the shock for the exact entropy solution, the learned flux and the same model with uniform weights. Right: the fitted states on either side of the front and the front's departure from its initial straight path, against the exact solution.">
+  <img src="docs/assets/interaction-case9.gif" width="900" alt="Rarefaction–shock interaction, Case 9 at target Courant number 1.6. Left: velocity near the shock for the exact entropy solution, the learned flux and the same model with uniform attention weights. Right: the fitted states on either side of the front and the front's departure from its initial straight path, against the exact solution.">
 </p>
 
 **A rarefaction reaches a shock.** After arrival (t/t<sub>a</sub> = 1), the state on the left of the front falls and the front drops behind its initial straight path. The learned flux (blue) follows the exact entropy solution (dashed). The same model with every attention weight set to 1/6 (orange) produces spurious oscillations to the left of the shock. Over t/t<sub>a</sub> = 1.25–2, the tracked front travels **3.569 cells**; integrating the mean of its fitted adjacent states gives **3.527 cells**, 1.2% less.
@@ -22,9 +22,9 @@ We follow 12 rarefaction–shock interactions of the inviscid Burgers equation o
 
 - **States set the motion.** At target Courant number 1.6, one arrival time after the rarefaction reaches the shock (t = 2t<sub>a</sub>), the learned left state has fallen by 25.1–33.7% of the initial jump (exact: 29.3%) and the right state has changed by at most 2.44% of it. Integrating the adjacent-state mean gives the direction of the trajectory change in all 12 interactions at the same target.
 - **Aggregation follows transport.** In the first update at nominal Courant number 1.6, the weighted upstream distance tracks the transport scale across 56,220 smooth interfaces (r = 0.97, slope 0.95 through the origin). At compressive jumps the nearest upstream candidate receives 0.431 of the weight, against 0.242 in smooth regions.
-- **Changing aggregation changes motion.** When only the supplied transport scale is changed, the extra advance or lag of the front has the sign of the adjacent-state integral in 50 of 70 accepted comparisons over the three targets (46/70 with a second front extraction). Uniform weights raise the post-arrival excess upward variation near the front from 0.026 to 0.277 (median of the normalized values over the 12 interactions at target 1.6).
-- **Trained controls.** Networks trained from initialization with full attention give smaller adjacent-state errors than uniform-weight networks in 34/35 and than ordered-stencil MLPs in 33/35 matched comparisons at target 1.6.
-- **Weights are not responses.** None of 216 local-perturbation conditions (72 at each target Courant number) meets the joint 25% criterion for the flux response to a single-cell change; at target 1.6 the median central response error is 0.975.
+- **Changing aggregation changes motion.** When only the supplied transport scale is changed (β = 0.75 or 1.25), the extra advance or lag of the front, measured over the longest run of frames within t/t<sub>a</sub> = 1.25–2 in which both front extractions accept the baseline and the modified run, has the sign of the adjacent-state integral in 50 of 70 comparisons over the three targets with the selected-profile extraction (46/70 with the two-affine extraction). Uniform attention weights raise the post-arrival excess upward variation near the front from 0.026 to 0.277 (median of the normalized values over the 12 interactions at target 1.6).
+- **Trained controls.** Networks trained from initialization with full attention give smaller adjacent-state errors than uniform-attention networks in 34 of 35 seed–case pairs and than ordered-stencil MLPs in 33 of 35, at target 1.6 (each pair's median over its jointly accepted post-interaction frames).
+- **Attention weights are not responses.** None of 216 local-perturbation conditions (72 at each target Courant number) meets the joint 25% criterion for the flux response to a single-cell change; at target 1.6 the median central response error is 0.975.
 
 <p align="center">
   <img src="docs/assets/figure-03.png" width="860" alt="Figure 3. (a) Weighted upstream distance against transport scale at smooth interfaces. (b) Weight distributions for the same state at three time steps. (c) Mean weights at smooth, compressive and expansive interfaces.">
@@ -42,7 +42,7 @@ Cell averages advance with one shared flux per face,
 
 <p align="center">u<sub>i</sub><sup>n+1</sup> = u<sub>i</sub><sup>n</sup> − λ (F̂<sub>i+1/2</sub> − F̂<sub>i−1/2</sub>),  λ = Δt/Δx,</p>
 
-so the total is conserved by construction. Attention combines six candidate cells, i−2 to i+3. The query describes the interface: the two adjacent states and their fluxes, their mean and jump, λ and the signed local Courant number ν̄ = λ(u<sub>i</sub> + u<sub>i+1</sub>)/2. Keys describe each candidate: its state, flux and local Courant number, a smoothness indicator, its deviation from the interface mean, its position d<sub>j</sub> and its distance a<sub>j</sub> = d<sub>j</sub> + ν̄ from the estimated departure point of the backward characteristic. Values carry each candidate's state, flux and local Courant number. Four heads of dimension eight feed an MLP decoder, which also receives the query. The network has 7,585 parameters, and the same weights serve every face and step.
+so the total is conserved by construction. Attention combines six candidate cells, i−2 to i+3. The query describes the interface: the two adjacent states and their fluxes, their mean and jump, λ and the signed local Courant number ν̄ = λ(u<sub>i</sub> + u<sub>i+1</sub>)/2. Keys describe each candidate: its state, flux and local Courant number, a smoothness indicator, its deviation from the interface mean, its position d<sub>j</sub> and its distance a<sub>j</sub> = d<sub>j</sub> + ν̄ from the estimated departure point of the backward characteristic. Values carry each candidate's state, flux and local Courant number. Four heads of dimension eight feed an MLP decoder, which also receives the query. The network has 7,585 trained parameters, and the same parameters serve every face and step; only the attention weights change with the local state.
 
 Because the inputs are explicit, the study can both observe and change how surrounding states are aggregated:
 
@@ -50,8 +50,8 @@ Because the inputs are explicit, the study can both observe and change how surro
 |---|---|---|---|
 | Attention weights | nothing | upstream centroid; concentration by wave type | r = 0.97 with transport scale; 0.431 vs 0.242 |
 | Transport input λ<sub>in</sub> = βλ | only the supplied Δt/Δx (β = 0.75, 1.25) | adjacent states, front speed, extra displacement | same sign in 13/22 (50/70 over all targets) |
-| Uniform weights | every head set to 1/6 | excess upward variation near the shock | 0.026 → 0.277 (median) |
-| Zero context; frozen weights | context removed; weights fixed at their initial faces | median local-field error over t/t<sub>a</sub> = 1.25–2 | larger in 12/12 full trajectories; restarts with frozen weights larger in 30/36 after four updates |
+| Uniform attention weights | every head's weights set to 1/6 | excess upward variation near the shock | 0.026 → 0.277 (median) |
+| Zero context; frozen attention weights | attention context removed; or attention weights held at their initial values on the same faces, heads and candidates while values and queries update | median local-field error over t/t<sub>a</sub> = 1.25–2 | larger in 12/12 full trajectories; in matched restarts, frozen attention weights larger in 30/36 after four updates |
 | Local perturbations | one cell ±ε | central and one-sided flux responses | 0/72 within 25% (0/216 over all three targets) |
 
 <p align="center">
@@ -70,7 +70,7 @@ python -m pip install -e ".[dev]"           # model package: PyTorch 2.14 or lat
 python -I -B study/history/replay.py        # rerun the frozen model on Case 9 and compare with the stored states
 ```
 
-`study/verify.py` reads stored data only. It checks the SHA-256 of every file and recomputes the measurements behind Tables II–XXV and the figure inputs in a few seconds, with no GPU, network or model installation.
+`study/verify.py` reads stored data only. It checks the SHA-256 of every file and, in a few seconds, recomputes the reported values of Tables II–XXV and the inputs of the data figures from the stored fields, fits and timing records, with no GPU, network or model installation. Fronts are not refitted and timings are not re-measured.
 
 ### Installation
 
@@ -89,24 +89,24 @@ The package needs Python 3.10+ and PyTorch 2.14 or later (below 3). Use a matchi
 
 | Paper | Code and data |
 |---|---|
-| Burgers problem, interaction family and exact reference (Sec. 2, Eqs. 1–3, Table I, Appendix A.1) | `InviscidBurgers1D.lax_hopf_cell_average` in [`equations.py`](src/transport_attention_fv/equations.py); [`study/history/`](study/history/README.md) |
+| Burgers problem, interaction family and exact reference (Sec. 2, Eqs. 1–3, Table I, Appendix A.1) | `reference` in [`study/history/check_history.py`](study/history/check_history.py): exact cell averages from differences of the periodic Hopf–Lax potential at cell edges, stored with each [history](study/history/README.md). (The package's `InviscidBurgers1D.lax_hopf_cell_average` averages eight point values per cell; it generates the earlier benchmark's data, not this reference.) |
 | Conservative update and transport scale (Sec. 3.1, Eqs. 4–10) | `conservative_update_1d` in [`numerics.py`](src/transport_attention_fv/numerics.py); features in [`models.py`](src/transport_attention_fv/models.py) |
-| Features, attention and decoder (Sec. 3.2, Eqs. 11–19, Fig. 1, Appendix B.1) | `BurgersFaceAttention1D` and `MultiHeadFaceAttention` in [`models.py`](src/transport_attention_fv/models.py); frozen weights [`burgers_1d_frozen_paper.pt`](checkpoints/samples) |
+| Features, attention and decoder (Sec. 3.2, Eqs. 11–19, Fig. 1, Appendix B.1) | `BurgersFaceAttention1D` and `MultiHeadFaceAttention` in [`models.py`](src/transport_attention_fv/models.py); frozen checkpoint [`burgers_1d_frozen_paper.pt`](checkpoints/samples) |
 | Training distribution, loss and schedule (Sec. 3.3, Appendix B.2, Eqs. B1–B5, Fig. 7) | `periodic_top_hats_1d` in [`initial_conditions.py`](src/transport_attention_fv/initial_conditions.py); `gradient_weighted_mse`, `rollout_loss` in [`training.py`](src/transport_attention_fv/training.py); [`check_inputs.py`](study/history/check_inputs.py) |
-| Numerical diagnostics (Sec. 3.4, Tables II–III; Appendix F, Tables XII–XVI, Figs. 9–10) | [`study/benchmarks/`](study/benchmarks/README.md) |
+| Numerical diagnostics (Sec. 3.4, Tables II–III; Appendix F, Tables XII–XIII and XVI, Figs. 9–10) | [`study/benchmarks/`](study/benchmarks/README.md) |
 | Front and adjacent-state measurement (Sec. 4.1, Appendix C) | [`study/metrology/`](study/metrology/README.md), [`study/motion/`](study/motion/README.md) |
 | State changes and front motion (Sec. 5.1, Fig. 2, Appendix D.1, Table IV) | [`study/transport/`](study/transport/README.md), [`study/history/`](study/history/README.md) |
 | Aggregation across transport scales and wave structures (Sec. 5.2, Fig. 3, Table V, Fig. 8) | [`study/transport/`](study/transport/README.md) |
 | Modified aggregation and motion (Sec. 5.3, Fig. 5, Tables VI–VII, Appendices D.3–D.5) | [`study/transport/`](study/transport/README.md), [`figure5.py`](study/motion/figure5.py) |
 | Attention and flux responses (Fig. 4, Appendices D.6 and G.3, Tables XVIII–XIX, Figs. 11–12) | [`study/response/`](study/response/README.md) |
-| Classical comparisons and cost (Appendix E, Tables VIII–XI, XIV–XV) | [`study/benchmarks/`](study/benchmarks/README.md) |
+| Classical comparisons and cost (Appendix E, Tables VIII–XI; Appendix F.3, Tables XIV–XV) | [`study/benchmarks/`](study/benchmarks/README.md) |
 | Extraction sensitivity, constant-state law, trained controls, repeats, resolution and WENO diagnosis (Appendix G, Tables XVII, XX–XXV) | [`study/motion/`](study/motion/README.md), [`study/response/`](study/response/README.md) |
 
 The [study guide](study/README.md) lists every figure and table with its files.
 
 ## Reproduce the paper
 
-**1. Check the stored data against the paper.** `python -I -B study/verify.py` verifies the SHA-256 of all files and runs eight checks. They reapply the published acceptance gates to the 1,296 synthetic and 4,956 reference calibration windows, keeping all 66 rejected rows; recompute the motion, transport, response and benchmark measurements; and compare Tables XVII–XXV at the printed precision. One last-decimal difference is reported: Table XX prints 0.015690 for the full-attention adjacent-state error, and the stored value 0.0156894914… rounds to 0.015689. Add `--verbose` to print every value.
+**1. Check the stored data against the paper.** `python -I -B study/verify.py` verifies the SHA-256 of all files and runs eight checks. They reapply the published acceptance gates to the 1,296 synthetic and 4,956 reference calibration windows, keeping all 66 rejected rows; recompute the motion, transport, response and benchmark statistics from the stored fields, fits and timing records; and compare Tables XVII–XXV at the printed precision. One last-decimal difference is reported: Table XX prints 0.015690 for the full-attention adjacent-state error, and the median recomputed from the stored frames, 0.0156894914…, rounds to 0.015689. Add `--verbose` to print every value.
 
 **2. Rerun the frozen model.** After installing the package, `python -I -B study/history/replay.py --all` recomputes all 36 histories (12 interactions × 3 Courant numbers, six arms each) on the CPU in float64 and compares them with the stored states and attention weights. It takes about 15 s; in our run the largest state difference, scaled by max(1, |u|), was 3 × 10⁻¹⁰, and the one stored failure (a zero-context control) failed at the same step. [Refitting the fronts](study/metrology/README.md) from the cell averages is a separate, optional step.
 
@@ -117,11 +117,11 @@ python scripts/generate_data.py --config configs/production/burgers_1d.yaml --de
 python scripts/train.py --config configs/production/burgers_1d.yaml --seed 2027 --device cuda:0
 ```
 
-This is the nominal protocol of Appendix B.2; Appendix B.3 uses seeds 2027–2029. Both scripts use `--device cuda:0` unless told otherwise. The original model's random seed and training draws were not recorded, so retraining gives a new model, not the frozen weights. The [reproduction guide](docs/REPRODUCIBILITY.md#3-regenerate-and-retrain--optional-full-reproduction) covers evaluation, the trained controls and the earlier benchmark.
+This is the nominal protocol of Appendix B.2; Appendix B.3 uses seeds 2027–2029. Both scripts use `--device cuda:0` unless told otherwise. The original model's random seed and training draws were not recorded, so retraining gives a new model, not the frozen one. The [reproduction guide](docs/REPRODUCIBILITY.md#3-regenerate-and-retrain--optional-full-reproduction) covers evaluation, the trained controls and the earlier benchmark.
 
 ## Data
 
-[`study/`](study/README.md) holds the inputs and outputs of every analysis: the 36 stored histories (initial field, time grid, exact reference, six arms and the attention weights at three faces near the front), front-fit calibration windows and fits, fitted fronts and speeds, transport-input and uniform-weight interventions, local perturbation responses and the fields of the numerical benchmarks. Failed trajectories and rejected measurements are kept.
+[`study/`](study/README.md) holds the stored inputs and outputs behind the paper's tables and data figures: the 36 stored histories (initial field, time grid, exact reference, six arms and the attention weights at three faces near the front), front-fit calibration windows and fits, fitted fronts and speeds, transport-input and uniform-weight interventions, local perturbation responses and the fields of the numerical benchmarks. Failed trajectories and rejected measurements are kept.
 
 ## Scope
 
@@ -143,7 +143,7 @@ The first study asks whether the flux works; this one uses the frozen flux as an
 ## Repository map
 
 ```text
-study/                       interaction data and the checks behind every figure and table
+study/                       interaction data and the checks behind the tables and data figures
   history/                   36 stored histories, exact references, model replay
   metrology/                 front-fit calibration: 1,296 synthetic and 4,956 reference windows
   motion/                    fitted fronts, adjacent states, speeds, extra displacement

@@ -23,7 +23,7 @@ The manifest verifies the listed bytes. Use a checksum from a trusted channel to
 |---|---|---|
 | Fig. 1, Table I, model and update | [Shared model](../src/transport_attention_fv/models.py), [history guide](history/README.md), [physical conditions](transport/README.md) | Candidate features, four heads, shared face update, 12 initial states, 36 schedules and six arms. Fig. 1 is an architecture schematic. |
 | Tables II–III | [Numerical diagnostics](benchmarks/README.md) | Constant-state residual, shock speed, rarefaction, mass, amplification and variation |
-| Figs. 2–3, 6, 8 and Tables IV–V, VII | [Transport](transport/README.md), [saved states](history/README.md) | Front motion, one-sided states, 512-field weight diagnostics, distance and wave classes, 1,296 restarts and plot-ready exports |
+| Figs. 2–3, 6, 8 and Tables IV–V, VII | [Transport](transport/README.md), [saved states](history/README.md) | Front motion, one-sided states, 512-field weight diagnostics, distance and wave classes, 648 short restarts (108 starting states × six arms, compared after one and four updates) and plot-ready exports |
 | Fig. 4, Figs. 11–12 and Appendix D.6 | [Matched responses](response/README.md) | Inputs, attention and response profiles, perturbation gates and face IDs. [Fig. 4](../docs/assets/figure-04.svg) is an author-supplied reference graphic. |
 | Fig. 5 and Table VI | [Motion](motion/README.md), [transport controls](transport/README.md) | Selected fronts, paired cases, additional displacement and variation. [Panel data and optional plot](motion/figure5.py) |
 | Fig. 7 and Appendix B | [Validation profiles](history/check_inputs.py), [ensemble](benchmarks/README.md) | Generation rule and first three validation profiles. The historical online training sample list is unavailable. |
@@ -43,7 +43,7 @@ The manifest verifies the listed bytes. Use a checksum from a trusted channel to
 
 - Archive indices start at zero. The 216 six-arm trajectories include one failed zero-context control. The 216 local perturbation probes are a different population. Do not remove failures from the denominators.
 - The supplied time ratio λ = Δt/Δx and the requested Courant number have different meanings. In an input-scale intervention only the former changes **inside the model**. The actual update remains on the assigned time grid.
-- In Table XX the recorded Full adjacent-state error is 0.015690. The median of the condition scores is 0.0156894914490718, which rounds directly to 0.015689. The archive retains both the display and its supporting values. The 34/35 and 33/35 comparisons are unchanged.
+- In Table XX the recorded Full adjacent-state error is 0.015690. Recomputed as the median over the 35 seed–case pairs of each pair's median over its jointly accepted frames, it is 0.0156894914490718, which rounds directly to 0.015689. The archive retains both the display and its supporting values. The 34/35 and 33/35 comparisons are unchanged.
 - The package supports numerical checks and figure inputs. It does not regenerate every typeset figure, independently refit both extractors, recreate the historical device timings or reproduce the original training process. The earlier [benchmark release](../docs/LEGACY_OVERVIEW.md) uses separate models and protocols.
 
 ## Verification scope

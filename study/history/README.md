@@ -43,7 +43,7 @@ The step-averaged face flux at index i lies between cells i and i+1. The update 
 | 0 | Original CFL-conditioned attention flux |
 | 1 | All six candidate weights equal 1/6 in each head |
 | 2 | Set the context to zero. Stored weights describe the unused attention path |
-| 3 | Hold initial weights fixed, with values and queries from each new state |
+| 3 | Hold the initial attention weights fixed, with values and queries from each new state |
 | 4, 5 | Supply 0.75 or 1.25 times Δt/Δx to the model while keeping the update schedule fixed |
 
 ## Optional model replay
