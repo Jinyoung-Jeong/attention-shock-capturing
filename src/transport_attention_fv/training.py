@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import csv
 import math
+import random
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch
 from torch import nn
 from torch.utils.data import DataLoader
@@ -12,15 +14,7 @@ from torch.utils.data import DataLoader
 from .data import TrajectoryDataset
 from .models import build_model
 from .numerics import conservative_update_1d, conservative_update_2d
-from .utils import (
-    capture_rng_state,
-    load_tensor_file,
-    resolve_path,
-    restore_rng_state,
-    runtime_manifest,
-    save_json,
-    seed_everything,
-)
+from .utils import load_tensor_file, resolve_path, runtime_manifest, save_json, seed_everything
 
 
 def advance_model(problem: str, model: nn.Module, state: torch.Tensor, dt: torch.Tensor, batch: dict, intervention: str = "learned") -> torch.Tensor:
@@ -124,6 +118,39 @@ def _rollout_curriculum(epoch: int, epochs: int, minimum: int, maximum: int) -> 
         return maximum
     fraction = epoch / (epochs - 1)
     return min(maximum, minimum + int(round(fraction * (maximum - minimum))))
+
+
+def capture_rng_state() -> dict[str, Any]:
+    """Random-number states of Python, NumPy and PyTorch, stored as checkpoint-safe values."""
+    version, python_state, gauss = random.getstate()
+    _, keys, position, has_gauss, cached_gaussian = np.random.get_state()
+    return {
+        "python_version": int(version),
+        "python_state": torch.tensor(python_state, dtype=torch.int64),
+        "python_gauss": gauss,
+        "numpy_keys": torch.from_numpy(keys.astype(np.int64)),
+        "numpy_position": int(position),
+        "numpy_has_gauss": int(has_gauss),
+        "numpy_cached_gaussian": float(cached_gaussian),
+        "torch": torch.get_rng_state(),
+        "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
+    }
+
+
+def restore_rng_state(state: dict[str, Any]) -> None:
+    """Restore the states saved by :func:`capture_rng_state`."""
+    random.setstate((
+        state["python_version"],
+        tuple(int(value) for value in state["python_state"].tolist()),
+        state["python_gauss"],
+    ))
+    np.random.set_state((
+        "MT19937", state["numpy_keys"].cpu().numpy().astype(np.uint32), state["numpy_position"],
+        state["numpy_has_gauss"], state["numpy_cached_gaussian"],
+    ))
+    torch.set_rng_state(state["torch"].cpu())
+    if state["cuda"] and torch.cuda.is_available():
+        torch.cuda.set_rng_state_all([value.cpu() for value in state["cuda"]])
 
 
 def train(
