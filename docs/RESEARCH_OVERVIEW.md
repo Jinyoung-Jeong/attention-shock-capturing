@@ -79,7 +79,7 @@ From the repository root, with Python 3.10+ and NumPy:
 python -I -B study/verify.py
 ```
 
-This checks the SHA-256 of every file and recomputes the measurements behind
+This checks the SHA-256 of every file listed in `MANIFEST.sha256` and recomputes the measurements behind
 the figures and tables without loading a model. To check the installed package
 on the CPU, follow [installation](../README.md#installation) and run
 `python scripts/smoke_test.py`. That check advances one step with the frozen

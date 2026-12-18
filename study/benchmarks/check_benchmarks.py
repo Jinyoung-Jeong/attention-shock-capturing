@@ -124,10 +124,11 @@ def refinement():
             close(l2,float(r["l2"]),atol=3e-13)
             if steps != 4608:
                 print(f"IX {n} cells, {steps} updates: {l2:.6f}")
+        previous = None
         for n in (32,64,128,256,512):
             group = {r["method"]:float(r["l2"]) for r in data if int(r["nx"])==n and int(r["steps"])==4608}
             learned, weno = group["attention"], group["weno5_ssprk3"]
-            order = "-" if n==32 else f"{np.log2(previous/weno):.2f}"
+            order = "-" if previous is None else f"{np.log2(previous/weno):.2f}"
             previous = weno
             print(f"X {n} cells: {learned:.3e}, {weno:.3e}, order {order}")
     with np.load(BASE/"refinement_fields.npz",allow_pickle=False) as z:

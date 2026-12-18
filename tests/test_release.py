@@ -38,6 +38,9 @@ def test_released_checkpoint_evaluates_without_training_metadata(tmp_path, probl
     metadata = json.loads((output / "metadata.json").read_text())
     assert metadata["checkpoint_epoch"] is None
     assert metadata["checkpoint"] == checkpoint.name
+    assert metadata["checkpoint_selection"] == "best_large_step" and metadata["checkpoint_seed"] == 2027
+    assert metadata["training_intervention"] == metadata["attention_intervention"] == "learned"
+    assert metadata["method_label"] == config["evaluation"]["method_label"]
     with (output / "summary.csv").open() as handle:
         rows = list(csv.DictReader(handle))
     assert all(int(r["samples"]) == 1 for r in rows)

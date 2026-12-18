@@ -1,15 +1,20 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import json
 import math
+import os
+import random
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
-from .data import TrajectoryDataset
+from .data import TrajectoryDataset, check_existing_split
 from .models import build_model
 from .numerics import conservative_update_1d, conservative_update_2d
 from .utils import load_tensor_file, resolve_path, runtime_manifest, save_json, seed_everything
@@ -118,13 +123,99 @@ def _rollout_curriculum(epoch: int, epochs: int, minimum: int, maximum: int) -> 
     return min(maximum, minimum + int(round(fraction * (maximum - minimum))))
 
 
+LOG_FIELDS = ["epoch", "rollout", "loss", "val_failures", "val_l2", "lr", "skipped"]
+BEST_CHECKPOINTS = {"best_large_step": "checkpoint_best_large_step.pt", "best_mixed": "checkpoint_best_mixed.pt"}
+
+
+def capture_rng_state() -> dict[str, Any]:
+    """Random-number states of Python, NumPy and PyTorch, stored as checkpoint-safe values."""
+    version, python_state, gauss = random.getstate()
+    _, keys, position, has_gauss, cached_gaussian = np.random.get_state()
+    return {
+        "python_version": int(version),
+        "python_state": torch.tensor(python_state, dtype=torch.int64),
+        "python_gauss": gauss,
+        "numpy_keys": torch.from_numpy(keys.astype(np.int64)),
+        "numpy_position": int(position),
+        "numpy_has_gauss": int(has_gauss),
+        "numpy_cached_gaussian": float(cached_gaussian),
+        "torch": torch.get_rng_state(),
+        "cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
+    }
+
+
+def restore_rng_state(state: dict[str, Any]) -> None:
+    """Restore the states saved by :func:`capture_rng_state`."""
+    random.setstate((
+        state["python_version"],
+        tuple(int(value) for value in state["python_state"].tolist()),
+        state["python_gauss"],
+    ))
+    np.random.set_state((
+        "MT19937", state["numpy_keys"].cpu().numpy().astype(np.uint32), state["numpy_position"],
+        state["numpy_has_gauss"], state["numpy_cached_gaussian"],
+    ))
+    torch.set_rng_state(state["torch"].cpu())
+    if state["cuda"] and torch.cuda.is_available():
+        torch.cuda.set_rng_state_all([value.cpu() for value in state["cuda"]])
+
+
+def _save_checkpoint(payload: dict[str, Any], path: Path) -> None:
+    """Write to a temporary file and move it into place, so a crash never leaves half a checkpoint."""
+    temporary = path.with_name(path.name + ".tmp")
+    torch.save(payload, temporary)
+    os.replace(temporary, path)
+
+
+def _pending(path: Path) -> Path:
+    return path.with_name(path.name + ".pending")
+
+
+def _log_rows(path: Path) -> list[dict[str, str]]:
+    if not path.exists():
+        return []
+    with path.open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _rewrite_log(path: Path, rows: list[dict[str, str]]) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    with temporary.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=LOG_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    os.replace(temporary, path)
+
+
+def _check_training_data(data_root: Path) -> None:
+    """Refuse training or validation data whose bytes differ from the SHA-256 in the data manifest."""
+    manifest_path = data_root / "manifest.json"
+    if not manifest_path.exists():
+        print(f"{data_root} has no manifest.json; the training data are used without a SHA-256 check.", flush=True)
+        return
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    for split in ("train", "validation"):
+        check_existing_split(data_root / f"{split}.pt", split, manifest)
+
+
 def train(
     config: dict[str, Any], config_path: Path, seed: int, device: torch.device,
     output_dir: Path, intervention: str = "learned",
 ) -> None:
+    latest_path = output_dir / "checkpoint_latest.pt"
+    if not latest_path.exists():
+        # Without a latest checkpoint a run starts from initialization and would overwrite these files.
+        found = [name for name in BEST_CHECKPOINTS.values() if (output_dir / name).exists()]
+        if found:
+            raise RuntimeError(
+                f"{output_dir} holds {' and '.join(found)} but no checkpoint_latest.pt, so these are not "
+                "a run that can be resumed: they may be released checkpoints or the results of another run. "
+                "Move them to another directory before training here; training would overwrite them."
+            )
     seed_everything(seed, deterministic=bool(config["training"].get("deterministic", False)))
     problem = config["problem"]
     data_root = resolve_path(config_path, config["data"]["directory"]) / problem
+    _check_training_data(data_root)
     train_data = TrajectoryDataset(data_root / "train.pt")
     val_data = TrajectoryDataset(data_root / "validation.pt")
     training = config["training"]
@@ -139,16 +230,12 @@ def train(
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer, T_max=max(1, epochs), eta_min=float(training["minimum_learning_rate"])
     )
-    output_dir.mkdir(parents=True, exist_ok=True)
-    save_json(output_dir / "runtime.json", {
-        **runtime_manifest(), "seed": seed, "problem": problem, "training_intervention": intervention,
-    })
     log_path = output_dir / "training.csv"
+    best_paths = {selection: output_dir / name for selection, name in BEST_CHECKPOINTS.items()}
     best_large = (math.inf, math.inf)
     best_mixed = math.inf
     skipped = 0
     start_epoch = 0
-    latest_path = output_dir / "checkpoint_latest.pt"
     if latest_path.exists():
         resume = load_tensor_file(latest_path, map_location=device)
         if (resume.get("seed") != seed or resume.get("problem") != problem
@@ -164,20 +251,63 @@ def train(
         if "scheduler" in resume:
             scheduler.load_state_dict(resume["scheduler"])
         start_epoch = int(resume["epoch"])
+        for path in best_paths.values():
+            pending = _pending(path)
+            if pending.exists():
+                # Saved by the epoch of the latest checkpoint: keep it. Saved by a later epoch,
+                # which did not finish: discard it, because that epoch is run again.
+                if int(load_tensor_file(pending, map_location="cpu")["epoch"]) == start_epoch:
+                    os.replace(pending, path)
+                else:
+                    pending.unlink()
+        rows = _log_rows(log_path)
+        logged = [row for row in rows if int(row["epoch"]) <= start_epoch]
         if start_epoch >= epochs:
+            missing = [] if best_paths["best_large_step"].exists() else [best_paths["best_large_step"].name]
+            if not logged or int(logged[-1]["epoch"]) != start_epoch:
+                missing.append(f"the {log_path.name} row of epoch {start_epoch}")
+            if missing:
+                raise RuntimeError(
+                    f"{latest_path} records a finished run, but {' and '.join(missing)} is missing. "
+                    "Move the run aside and train it again."
+                )
             print(f"Already complete: {latest_path} ({start_epoch}/{epochs})", flush=True)
             return
-        if (output_dir / "checkpoint_best_large_step.pt").exists():
-            prior = load_tensor_file(output_dir / "checkpoint_best_large_step.pt", map_location="cpu")
+        if len(logged) != len(rows):  # rows of an epoch whose latest checkpoint was not saved
+            _rewrite_log(log_path, logged)
+        if best_paths["best_large_step"].exists():
+            prior = load_tensor_file(best_paths["best_large_step"], map_location="cpu")
             metric = prior["validation_large"]
             best_large = (metric["failures"], metric["median_l2"])
-        if (output_dir / "checkpoint_best_mixed.pt").exists():
-            prior = load_tensor_file(output_dir / "checkpoint_best_mixed.pt", map_location="cpu")
+        if best_paths["best_mixed"].exists():
+            prior = load_tensor_file(best_paths["best_mixed"], map_location="cpu")
             best_mixed = float(prior["validation_mixed_l2"])
+        if "skipped" in resume:
+            skipped = int(resume["skipped"])
+        else:
+            row = next((row for row in logged if int(row["epoch"]) == start_epoch), None)
+            skipped = int(row["skipped"]) if row else 0
+            print(f"{latest_path} has no skipped count; "
+                  + (f"continuing from {skipped} in {log_path.name}." if row else "counting again from 0."), flush=True)
+        if "rng_state" in resume:
+            restore_rng_state(resume["rng_state"])
+        else:
+            # Without the saved state, reseeding with the run's seed would repeat the first epochs' draws.
+            derived = int(hashlib.sha256(f"{seed}:{start_epoch}".encode()).hexdigest()[:8], 16)
+            seed_everything(derived, deterministic=bool(training.get("deterministic", False)))
+            print(f"{latest_path} has no random state; the resumed run draws a new sequence "
+                  f"(seed {derived}, from seed {seed} and epoch {start_epoch}).", flush=True)
+    else:
+        for path in best_paths.values():  # left by a first epoch that did not finish
+            _pending(path).unlink(missing_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    save_json(output_dir / "runtime.json", {
+        **runtime_manifest(), "seed": seed, "problem": problem, "training_intervention": intervention,
+    })
     new_log = not log_path.exists() or start_epoch == 0
     mode = "w" if new_log else "a"
     with log_path.open(mode, newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["epoch", "rollout", "loss", "val_failures", "val_l2", "lr", "skipped"])
+        writer = csv.DictWriter(handle, fieldnames=LOG_FIELDS)
         if new_log:
             writer.writeheader()
         for epoch in range(start_epoch, epochs):
@@ -235,15 +365,18 @@ def train(
                 "optimizer": optimizer.state_dict(), "scheduler": scheduler.state_dict(), "config": config,
                 "training_intervention": intervention,
                 "validation_large": large, "validation_mixed_l2": mixed_l2,
+                "skipped": skipped, "rng_state": capture_rng_state(),
             }
-            torch.save(payload, output_dir / "checkpoint_latest.pt")
+            # Model selection: fewest validation failures, then the lowest median validation L2.
+            # A new best checkpoint waits under a temporary name until the latest checkpoint records
+            # its epoch, so a crash never leaves a best checkpoint from an epoch that is run again.
             large_key = (large["failures"], large["median_l2"])
             if large_key < best_large:
                 best_large = large_key
-                torch.save(payload, output_dir / "checkpoint_best_large_step.pt")
+                _save_checkpoint({**payload, "selection": "best_large_step"}, _pending(best_paths["best_large_step"]))
             if mixed_l2 < best_mixed:
                 best_mixed = mixed_l2
-                torch.save(payload, output_dir / "checkpoint_best_mixed.pt")
+                _save_checkpoint({**payload, "selection": "best_mixed"}, _pending(best_paths["best_mixed"]))
             row = {
                 "epoch": epoch + 1, "rollout": rollout, "loss": total / max(updates, 1),
                 "val_failures": large["failures"], "val_l2": large["median_l2"],
@@ -251,4 +384,8 @@ def train(
             }
             writer.writerow(row)
             handle.flush()
+            _save_checkpoint({**payload, "selection": "latest"}, latest_path)
+            for path in best_paths.values():
+                if _pending(path).exists():
+                    os.replace(_pending(path), path)
             print(row, flush=True)

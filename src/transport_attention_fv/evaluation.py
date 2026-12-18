@@ -133,6 +133,51 @@ def _summarize(records: list[dict]) -> list[dict]:
     return summary
 
 
+# Released checkpoints record a variant instead of the intervention used in training.
+TRAINING_INTERVENTION_OF_VARIANT = {
+    "primary": "learned", "uniform": "uniform", "cfl_blind": "cfl_blind", "ordered_stencil_mlp": "learned",
+}
+INTERVENTION_LABELS = {
+    ("uniform", "uniform"): "Trained control: uniform aggregation",
+    ("cfl_blind", "cfl_blind"): "Trained control: CFL-blind",
+    ("learned", "uniform"): "Inference intervention: uniform weights",
+    ("learned", "cfl_blind"): "Inference intervention: CFL-blind",
+}
+
+
+def training_intervention(payload: dict) -> str:
+    """Intervention a checkpoint was trained with: recorded by training, or implied by a released variant."""
+    if "training_intervention" in payload:
+        return str(payload["training_intervention"])
+    variant = payload.get("variant", "primary")
+    if variant not in TRAINING_INTERVENTION_OF_VARIANT:
+        raise ValueError(f"Unknown checkpoint variant {variant!r}")
+    return TRAINING_INTERVENTION_OF_VARIANT[variant]
+
+
+def method_label(config: dict, trained: str, evaluated: str) -> str:
+    """Name of the evaluated model, distinguishing a trained control from an intervention applied at inference."""
+    if trained == evaluated == "learned":
+        return str(config["evaluation"].get("method_label", "CFL-conditioned attention"))
+    if trained != "learned" and evaluated != trained:
+        raise ValueError(
+            f"This checkpoint was trained with the {trained!r} intervention; evaluate it with the same "
+            f"intervention, not {evaluated!r}."
+        )
+    if (trained, evaluated) not in INTERVENTION_LABELS:
+        raise ValueError(f"No evaluation is defined for intervention {evaluated!r}")
+    return INTERVENTION_LABELS[(trained, evaluated)]
+
+
+def checkpoint_selection(payload: dict, checkpoint: Path) -> str | None:
+    """Selection rule of a checkpoint, from its metadata or from the name that training gives it."""
+    if payload.get("selection") is not None:
+        return str(payload["selection"])
+    if checkpoint.stem.startswith("checkpoint_"):
+        return checkpoint.stem.removeprefix("checkpoint_")
+    return None
+
+
 @torch.no_grad()
 def evaluate(
     config: dict, config_path: Path, checkpoint: Path, device: torch.device,
@@ -147,6 +192,8 @@ def evaluate(
     model = build_model(problem, config["model"]).to(device)
     model.load_state_dict(payload["model"])
     model.eval()
+    trained = training_intervention(payload)
+    attention_name = method_label(config, trained, attention_intervention)
     base_cfl = float(config["data"]["base_cfl"])
     cfl_values = [float(value) for value in config["evaluation"]["cfl_values"]]
     final_frame = int(config["data"]["base_frames"])
@@ -160,14 +207,6 @@ def evaluate(
         if abs(stride * base_cfl - cfl) > 1.0e-8 or final_frame % stride:
             raise ValueError(f"CFL {cfl} is not an integer stride of base CFL {base_cfl}")
         steps = final_frame // stride
-        attention_name = (
-            str(config["evaluation"].get("method_label", "CFL-conditioned attention"))
-            if attention_intervention == "learned"
-            else {
-                "cfl_blind": "Retrained ablation: CFL-blind",
-                "uniform": "Retrained ablation: uniform attention",
-            }[attention_intervention]
-        )
         methods = [(attention_name, "attention", "fe")]
         if include_baselines:
             methods.extend(_methods(problem))
@@ -284,7 +323,8 @@ def evaluate(
         writer.writerows(summary)
     save_json(output_dir / "metadata.json", {
         "checkpoint": checkpoint.name, "checkpoint_epoch": payload.get("epoch"),
-        "checkpoint_role": "best_large_step", "include_baselines": include_baselines,
-        "attention_intervention": attention_intervention,
+        "checkpoint_seed": payload.get("seed"), "checkpoint_selection": checkpoint_selection(payload, checkpoint),
+        "training_intervention": trained, "attention_intervention": attention_intervention,
+        "method_label": attention_name, "include_baselines": include_baselines,
         "conservation_definition": "Unweighted cell-sum error; maximum over independent components. Shallow-water h and q errors are also reported separately.",
     })
