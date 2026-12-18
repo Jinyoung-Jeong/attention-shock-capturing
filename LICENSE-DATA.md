@@ -7,14 +7,14 @@ Creative Commons Attribution 4.0 International License (CC BY 4.0):
 
 This covers
 
-- the stored data and records in `study/`, `data/` and `results/` (CSV, JSON,
-  NPZ and PT files),
+- the stored data and records in `study/` and `data/` (CSV, JSON, NPZ and PT
+  files),
 - the model checkpoints in `checkpoints/`,
 - the datasets and checkpoints attached to the repository's releases.
 
 The source code, including the Python scripts in `study/` and `scripts/`, is
 released under the MIT License ([`LICENSE`](LICENSE)). Figures from the
-manuscripts in `docs/assets/` belong to the authors and are covered by neither
+paper in `docs/assets/` belong to the authors and are covered by neither
 license; the fonts in `docs/assets/` keep their SIL Open Font License.
 
 When you reuse the data or checkpoints, cite the work as described in

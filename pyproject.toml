@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "transport-attention-fv"
-version = "0.2.0"
-description = "CFL-conditioned attention fluxes for conservative finite-volume shock transport"
+version = "0.3.0"
+description = "Conservative learned flux with attention-weighted aggregation for finite-volume shock transport"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"

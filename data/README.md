@@ -1,12 +1,10 @@
 # Data
 
-`samples/` contains one test trajectory per problem for smoke testing. Full
-training, validation, and test datasets are supplied as release assets and can
-also be regenerated deterministically from the production configurations.
+`samples/` contains one 1D Burgers test trajectory for the smoke test. The full
+1D training, validation and test datasets are attached to release v0.1.0 (see
+[release assets](../docs/RELEASE_ASSETS.md)) and can also be regenerated
+deterministically from the production configuration.
 
-Saved states represent cell averages. The 2D Burgers and shallow-water references
-are averaged conservatively from finer WENO-5 grids; the 1D Burgers references at
-positive times average the Lax–Hopf solution at eight midpoints per cell (see the
-[protocol](../docs/EXPERIMENT_PROTOCOL.md)). Higher-CFL training pairs are
-formed by integer temporal subsampling; the reference solvers themselves retain
-their stated small internal time steps.
+Saved states represent cell averages. References at positive times average the
+Lax–Oleinik solution at eight midpoints per cell, and pairs at larger nominal
+Courant numbers are formed by integer strides in time (Appendix B.2).

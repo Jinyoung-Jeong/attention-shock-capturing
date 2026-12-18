@@ -16,7 +16,7 @@ The script uses [archived cell averages](../history/) and [selected front measur
 
 ## Reading the physical experiment
 
-Table I crosses three signed initial shock velocities `m`, two state jumps `A` and two separations `g`. Form the Cartesian product of `(-0.25, 0, 0.25)`, `(1, 2)` and `(1/32, 1/16)` with the last coordinate varying fastest. Cases are zero-based. Each of the 12 conditions uses three target Courant numbers. The 36 runs therefore repeat the same 12 physical conditions. The requested Courant number labels the schedule. The actual ratio `lam` is the time increment divided by the cell width and may differ from that label.
+Table I crosses three signed initial shock velocities `m`, two state jumps `A` and two separations `g`. Form the Cartesian product of `(-0.25, 0, 0.25)`, `(1, 2)` and `(1/32, 1/16)` with the last coordinate varying fastest. Cases are zero-based. Each of the 12 conditions uses three target Courant numbers. The 36 runs therefore repeat the same 12 physical conditions. The target Courant number labels the schedule. The actual ratio `lam` is the time increment divided by the cell width and may differ from that label.
 
 The front starts at 0.5 and the fan at `0.5 − g`. Reference arrival occurs at `2g/A`. Normalized time `tau` divides physical time by that arrival time. Case 9 uses `m = 0.25`, `A = 1` and `g = 1/16`. Its arrival time is 0.125. At target 1.6 the step ratio is 2 and the initial grid Courant number is 1.5.
 
@@ -24,7 +24,7 @@ The front starts at 0.5 and the fan at `0.5 − g`. Reference arrival occurs at 
 |---|---|---|
 | Table I | The 36 `case*_cfl*.npz` archives. Check the initial state, final time and every time increment. | `table_I_conditions.csv` |
 | Fig. 2 | Case 9 at target 1.6. Selected position and fitted one-sided states in `all_motion.csv`, five-position slope and corresponding reference slope in `all_speed.csv`. Departures from the initial straight path are in cells. Missing speeds at the ends are blank. | `fig2_curve.csv` |
-| Fig. 3(a) | Compute weighted upstream reach from all six weights and the sign of the mean velocity. Correlation and origin-constrained slope use all 56,220 smooth interfaces. The display sample draws 2,600 interfaces without replacement with NumPy `default_rng(0)`. | `fig3a_scatter.csv` |
+| Fig. 3(a) | Compute the weighted upstream distance from all six weights and the sign of the mean velocity. Correlation and origin-constrained slope use all 56,220 smooth interfaces. The display sample draws 2,600 interfaces without replacement with NumPy `default_rng(0)`. | `fig3a_scatter.csv` |
 | Figs. 3(b) and 8 | Average four heads at the same reference interface and projected state for each schedule. Fig. 3(b) uses the `tau = 1.5` subset of Fig. 8. | `fig8_matched_heads.csv` |
 | Fig. 3(c), Table V | Group wave weights by archived class and initial field. The displayed offset is positive upstream. | `fig3c_class_profiles.csv` |
 | Fig. 5(f), Appendix D.4 | Check all 9,912 frame–arm records and recalculate the excess upward variation for the 9,911 finite profiles. Use consecutive cell centres within 0.04 of the reference front. Subtract the reference positive variation, clip at zero, then divide by A. The export contains the learned and uniform curves of Case 9 at target 1.6. | `fig5f_variation.csv` |

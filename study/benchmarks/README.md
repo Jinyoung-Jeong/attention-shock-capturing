@@ -1,4 +1,4 @@
-# Physical-study benchmarks
+# Numerical diagnostics, classical comparisons and cost
 
 Run from the repository root with Python 3.10 or newer and NumPy installed.
 
@@ -24,7 +24,7 @@ The script reconstructs the random initial fields, recomputes error statistics f
 
 ## Interpretation and provenance
 
-The benchmark generator uses CPU MT19937 words beginning with seed 42. Samples below initial peak speed 0.3 are skipped. The first 256 accepted top-hat fields are part of the 512-field diagnostic collection. These fields were used during method development. They form a fixed benchmark and do not establish a sealed holdout or full disjointness from the original online training stream. The audit reconstructs every supplied initial array exactly and verifies the sample-dependent terminal time. For each field, the three step schedules use 80, 40 and 20 updates, respectively.
+The random-field generator uses CPU MT19937 words beginning with seed 42. Samples below initial peak speed 0.3 are skipped. The first 256 accepted top-hat fields are part of the 512-field diagnostic collection. These fields were used during method development. They form a fixed test set and do not establish a sealed holdout or full disjointness from the original online training stream. The audit reconstructs every supplied initial array exactly and verifies the sample-dependent terminal time. For each field, the three step schedules use 80, 40 and 20 updates, respectively.
 
 In Tables VIII and XIV, the error summaries use all finite completions, including trajectories above the L² threshold. The separate passing set also requires final L² below one. Aborted trajectories have missing errors and remain in the denominator for completion. Table VIII reports the original median mass drift among passing runs, retaining the original arithmetic reduction order. The per-sample L¹ reanalysis can give different mass roundoff.
 
