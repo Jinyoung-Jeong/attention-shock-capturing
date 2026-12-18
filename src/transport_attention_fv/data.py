@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -150,6 +151,33 @@ def check_existing_split(path: Path, split: str, manifest: dict, actual: str | N
             f"{path} does not match its recorded SHA-256 ({actual[:12]}… against {recorded[:12]}…) and may be "
             "damaged or replaced. Restore the original file or regenerate the data with scripts/generate_data.py --force."
         )
+
+
+def data_protocol(data: dict) -> dict:
+    """Data settings without the folder that holds the data: moving the data keeps the protocol."""
+    return {key: value for key, value in data.items() if key != "directory"}
+
+
+def check_data(config: dict, data_root: Path, digests: dict[str, str]) -> bool:
+    """Check splits, given by their SHA-256, against the data manifest of ``data_root``.
+
+    Returns False when there is no manifest; raises when the manifest was written for another
+    problem or data protocol, or records other bytes for a split.
+    """
+    manifest_path = data_root / "manifest.json"
+    if not manifest_path.exists():
+        return False
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    generated = manifest.get("data_config")
+    if (manifest.get("problem") != config["problem"] or not isinstance(generated, dict)
+            or data_protocol(generated) != data_protocol(config["data"])):
+        raise RuntimeError(
+            f"The data in {data_root} were generated for another problem or data protocol than this "
+            "configuration gives. Generate data for this configuration, or use the configuration of these data."
+        )
+    for split, digest in digests.items():
+        check_existing_split(data_root / f"{split}.pt", split, manifest, actual=digest)
+    return True
 
 
 def generate_split(problem: str, config: dict, count: int, seed: int, path: Path, device: torch.device) -> None:

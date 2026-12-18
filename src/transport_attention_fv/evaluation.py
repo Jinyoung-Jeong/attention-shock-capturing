@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import io
 import os
 import secrets
 import shutil
@@ -12,7 +14,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader, Subset
 
-from .data import TrajectoryDataset
+from .data import TrajectoryDataset, check_data
 from .equations import ShallowWater1D
 from .models import build_model
 from .numerics import (
@@ -25,7 +27,7 @@ from .numerics import (
     shallow_water_weno5_flux,
 )
 from .training import advance_model
-from .utils import load_tensor_file, resolve_path, save_json, sha256_file
+from .utils import load_tensor_file, resolve_path, save_json
 
 
 def _classical_fe(problem: str, method: str, state: torch.Tensor, dt: torch.Tensor, batch: dict, gravity: float) -> torch.Tensor:
@@ -200,10 +202,17 @@ def evaluate(
         raise FileExistsError(f"{output_dir} already holds files; write the evaluation to a new folder.")
     problem = config["problem"]
     data_path = resolve_path(config_path, config["data"]["directory"]) / problem / "test.pt"
-    dataset = TrajectoryDataset(data_path)
+    # The test data and the weights are read once: the recorded SHA-256 belong to the bytes evaluated,
+    # even if a file is replaced during the evaluation. A data manifest, when present, must match.
+    test_bytes = data_path.read_bytes()
+    test_sha256 = hashlib.sha256(test_bytes).hexdigest()
+    test_verified = check_data(config, data_path.parent, {"test": test_sha256})
+    dataset = TrajectoryDataset(io.BytesIO(test_bytes))
     batch_size = int(config["evaluation"]["batch_size"])
     loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=0)
-    payload = load_tensor_file(checkpoint, map_location=device)
+    checkpoint_bytes = checkpoint.read_bytes()
+    checkpoint_sha256 = hashlib.sha256(checkpoint_bytes).hexdigest()
+    payload = load_tensor_file(io.BytesIO(checkpoint_bytes), map_location=device)
     if payload.get("problem", problem) != problem:
         raise ValueError(f"{checkpoint.name} is a {payload['problem']} checkpoint, not {problem}.")
     # Weights of the same shape can be loaded into another configuration (for example another head
@@ -354,7 +363,8 @@ def evaluate(
             writer.writeheader()
             writer.writerows(summary)
         save_json(work / "metadata.json", {
-            "checkpoint": checkpoint.name, "checkpoint_sha256": sha256_file(checkpoint),
+            "checkpoint": checkpoint.name, "checkpoint_sha256": checkpoint_sha256,
+            "test_data_sha256": test_sha256, "test_data_verified": test_verified,
             "checkpoint_epoch": payload.get("epoch"), "checkpoint_seed": payload.get("seed"),
             "checkpoint_selection": checkpoint_selection(payload, checkpoint), "model_config": model_config,
             "training_intervention": trained, "attention_intervention": attention_intervention,

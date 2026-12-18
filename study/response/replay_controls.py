@@ -13,6 +13,7 @@ import argparse
 import csv
 import hashlib
 import io
+import os
 import statistics
 import sys
 import zipfile
@@ -75,8 +76,13 @@ def final_error(row: dict, model, nudge: bool = False) -> float:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--archive", required=True, type=Path, help="path of reported_checkpoints.zip")
-    parser.add_argument("--output", type=Path, help="write every trajectory's archived and replayed error to this CSV")
+    parser.add_argument("--output", type=Path, help="write every trajectory's archived and replayed error to this new CSV")
     args = parser.parse_args()
+    if args.output is not None:  # checked before the replay, so no file is ever replaced
+        if args.output.resolve() == args.archive.resolve():
+            sys.exit(f"--output {args.output} is the input archive; choose a new file.")
+        if args.output.exists():
+            sys.exit(f"{args.output} already exists; choose a new file.")
     torch.set_num_threads(1)
     models = load_models(args.archive)
     with (HERE / "controls/physics_rollout_metrics.csv").open(encoding="utf-8") as handle:
@@ -87,7 +93,9 @@ def main() -> None:
         results[key] = float(row["final_L1_over_A"]), final_error(row, models[row["variant"], int(row["seed"])])
     if len(results) != 324:
         sys.exit(f"Expected 324 trajectories, found {len(results)}")
-    print(f"Python {sys.version.split()[0]}, PyTorch {torch.__version__}, NumPy {np.__version__}, one thread, float64")
+    print(f"Python {sys.version.split()[0]}, PyTorch {torch.__version__}, NumPy {np.__version__}, "
+          f"CPU capability {torch.backends.cpu.get_cpu_capability()}, MKL_CBWR={os.environ.get('MKL_CBWR', 'unset')}, "
+          "one thread, float64")
     for label in ("full", "uniform", "mlp"):
         gaps = {key: abs(replayed - archived) / archived
                 for key, (archived, replayed) in results.items() if key[3] == label}
@@ -109,7 +117,7 @@ def main() -> None:
     print(f"Case 1, target 1.6, MLP seed 2028: {final_error(row, model):.6f}; "
           f"one ulp higher in cell 127 after the first update: {final_error(row, model, nudge=True):.6f}")
     if args.output:
-        with args.output.open("w", newline="", encoding="utf-8") as handle:
+        with args.output.open("x", newline="", encoding="utf-8") as handle:  # never replaces a file
             writer = csv.writer(handle, lineterminator="\n")
             writer.writerow(["case", "target_cfl", "seed", "variant", "archived", "replayed"])
             for key, (archived, replayed) in sorted(results.items()):
