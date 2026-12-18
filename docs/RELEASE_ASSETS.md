@@ -20,16 +20,19 @@ from the repository root:
 ```text
 python scripts/prepare_release_assets.py --assets ../release_assets
 python -m zipfile -e ../release_assets/burgers_1d_data.zip .
-python -m zipfile -e ../release_assets/reported_checkpoints.zip .
+python -m zipfile -e ../release_assets/reported_checkpoints.zip ../released_checkpoints
 ```
 
 The verifier checks the downloaded files against `SHA256SUMS.txt`; it does not
-download missing archives. Data appear under `artifacts/production/data/`. The
-full-attention controls appear under `artifacts/production/runs/burgers_1d/`,
-the uniform-aggregation controls in its `ablations/uniform/` folder and the MLPs
-under `artifacts/production/control_runs/burgers_1d/`. Extract into a fresh
-copy if these paths already contain your own results, to avoid overwriting
-matching files.
+download missing archives. Data appear under `artifacts/production/data/`,
+where training reads them; data generation and training check them against the
+SHA-256 in their manifest. Inside `../released_checkpoints`, the full-attention
+controls are under `artifacts/production/runs/burgers_1d/`, the
+uniform-aggregation controls in its `ablations/uniform/` folder and the MLPs
+under `artifacts/production/control_runs/burgers_1d/`. These are the folders in
+which training writes new runs, so keep the released checkpoints outside the
+repository; training does not start in a folder that holds best checkpoints
+without the run's own `checkpoint_latest.pt`.
 
 The archives are released under [CC BY 4.0](../LICENSE-DATA.md). The checkpoint
 archive contains inference weights and public metadata only; optimizer and

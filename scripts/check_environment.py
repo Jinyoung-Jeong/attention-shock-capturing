@@ -12,10 +12,10 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--minimum-free-gib", type=float, default=0.0)
     args = parser.parse_args()
-    expected = (2, 5, 1)
-    current = tuple(int(part.split("+")[0]) for part in torch.__version__.split(".")[:3])
+    expected = (2, 14)  # the checkpoint loader needs this version; see README.md
+    current = tuple(int(part) for part in torch.__version__.split(".")[:2])
     if current < expected:
-        raise RuntimeError(f"PyTorch >=2.5.1 required, found {torch.__version__}")
+        raise RuntimeError(f"PyTorch >= 2.14 required, found {torch.__version__}")
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is not available")
     capability = torch.cuda.get_device_capability(0)

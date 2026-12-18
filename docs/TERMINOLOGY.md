@@ -10,7 +10,7 @@ name, it is given in backticks.
 | Term | Meaning |
 |---|---|
 | conservative learned flux | Step-averaged face flux computed once at each interface and applied with opposite signs to the two adjacent cells, so the total is conserved (Sec. 3.1, Eq. 5) |
-| frozen learned model | The original trained model, used without retraining in every interaction calculation (Sec. 3.3); `burgers_1d_frozen_paper.pt` |
+| frozen learned model | The original trained model, used without retraining in every interaction calculation (Sec. 3.3); `burgers_1d_frozen_paper.pt`, with variant `primary`, selection `frozen paper checkpoint` and no seed |
 | candidate cells | The six cells i−2 to i+3 around interface i+1/2 whose states form the keys and values (Eq. 12) |
 | position d<sub>j</sub> | Candidate-cell center relative to the interface, in cell widths: −2.5 to 2.5 (Eq. 14); `position` |
 | alignment value a<sub>j</sub> | a<sub>j</sub> = d<sub>j</sub> + ν̄: the candidate's offset from the departure point of the backward characteristic estimated from the interface mean state (Eq. 16); `alignment` |
@@ -24,8 +24,8 @@ name, it is given in backticks.
 | uniform weights | Each head's weights on the frozen model set to 1/6, projected values kept (arm 1) |
 | zero context | Weighted context removed, query-to-decoder path kept (arm 2) |
 | frozen initial weights | Weights stored at the initial time and reused on the same faces, heads and candidates while values and queries update (arm 3) |
-| controls trained from initialization | Full attention, uniform aggregation and an ordered-stencil MLP, each trained with seeds 2027–2029 (Appendices B.3 and G.4); variants `primary`, `uniform` and `ordered_stencil_mlp` |
-| repeated realizations | Two further full-attention models, seeds 2027 and 2028, trained under the nominal protocol and used for the repeated main-figure diagnostics (Appendices B.3 and G.5) |
+| controls trained from initialization | Full attention, uniform aggregation and an ordered-stencil MLP, each trained with seeds 2027–2029 (Appendices B.3 and G.4); variants `primary`, `uniform` and `ordered_stencil_mlp`, selection `best_large_step`. The full-attention controls share the variant `primary` with the frozen model; `selection` and `seed` tell them apart |
+| repeated realizations | Two further full-attention models, seeds 2027 and 2028, trained under the nominal protocol and used for the repeated main-figure diagnostics (Appendices B.3 and G.5); analysed at their terminal checkpoints and distinct from the controls with the same seeds |
 
 ## States and front motion
 

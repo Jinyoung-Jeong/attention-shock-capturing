@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -7,7 +8,7 @@ import torch
 from torch.utils.data import Dataset
 
 from .equations import InviscidBurgers1D, ShallowWater1D
-from .utils import load_tensor_file
+from .utils import load_tensor_file, sha256_file
 from .initial_conditions import periodic_rectangles_2d, periodic_top_hats_1d, random_direction, shallow_water_segments_1d
 from .numerics import burgers_weno5_rhs_2d, integrate_to_times, shallow_water_weno5_flux
 
@@ -33,6 +34,7 @@ class TrajectoryDataset(Dataset):
 def _save_dataset(path: Path, states: list[torch.Tensor], dts: list[float], parameters: dict[str, list], metadata: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     param_tensors = {key: torch.as_tensor(value) for key, value in parameters.items()}
+    temporary = path.with_name(path.name + ".tmp")  # an interrupted save never leaves half a split
     torch.save(
         {
             "states": torch.stack(states).float(),
@@ -40,8 +42,9 @@ def _save_dataset(path: Path, states: list[torch.Tensor], dts: list[float], para
             "parameters": param_tensors,
             "metadata": metadata,
         },
-        path,
+        temporary,
     )
+    os.replace(temporary, path)
 
 
 def generate_burgers_1d(config: dict, count: int, seed: int, path: Path, device: torch.device) -> None:
@@ -131,6 +134,19 @@ def generate_shallow_water_1d(config: dict, count: int, seed: int, path: Path, d
         {"problem": "shallow_water_1d", "grid_size": nx, "reference_grid": reference_nx,
          "base_cfl": base_cfl, "gravity": gravity},
     )
+
+
+def check_existing_split(path: Path, split: str, manifest: dict) -> None:
+    """Refuse a split whose bytes differ from the SHA-256 recorded in its data manifest."""
+    recorded = manifest.get("splits", {}).get(split, {}).get("sha256")
+    if recorded is None:
+        raise RuntimeError(f"{path} has no recorded SHA-256 in manifest.json. Regenerate the data or restore the manifest.")
+    actual = sha256_file(path)
+    if actual != recorded:
+        raise RuntimeError(
+            f"{path} does not match its recorded SHA-256 ({actual[:12]}… against {recorded[:12]}…) and may be "
+            "damaged or replaced. Restore the original file or regenerate the data with scripts/generate_data.py --force."
+        )
 
 
 def generate_split(problem: str, config: dict, count: int, seed: int, path: Path, device: torch.device) -> None:

@@ -15,7 +15,7 @@ authors:
     given-names: Sanghun
   - family-names: Baek
     given-names: Stephen S.
-version: 0.3.0
+version: 0.3.1
 date-released: 2026-12-18
 license: MIT
 repository-code: "https://github.com/Jinyoung-Jeong/attention-shock-capturing"
