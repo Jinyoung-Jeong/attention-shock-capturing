@@ -136,12 +136,15 @@ def generate_shallow_water_1d(config: dict, count: int, seed: int, path: Path, d
     )
 
 
-def check_existing_split(path: Path, split: str, manifest: dict) -> None:
-    """Refuse a split whose bytes differ from the SHA-256 recorded in its data manifest."""
+def check_existing_split(path: Path, split: str, manifest: dict, actual: str | None = None) -> None:
+    """Refuse a split whose bytes differ from the SHA-256 recorded in its data manifest.
+
+    ``actual`` is the file's SHA-256 when the caller has already computed it.
+    """
     recorded = manifest.get("splits", {}).get(split, {}).get("sha256")
     if recorded is None:
         raise RuntimeError(f"{path} has no recorded SHA-256 in manifest.json. Regenerate the data or restore the manifest.")
-    actual = sha256_file(path)
+    actual = sha256_file(path) if actual is None else actual
     if actual != recorded:
         raise RuntimeError(
             f"{path} does not match its recorded SHA-256 ({actual[:12]}… against {recorded[:12]}…) and may be "

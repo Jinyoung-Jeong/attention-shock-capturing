@@ -16,6 +16,10 @@ def main() -> None:
     parser.add_argument("--seed", required=True, type=int)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--variant", choices=("main", "cfl_blind", "uniform"), default="main")
+    parser.add_argument(
+        "--allow-unverified-data", action="store_true",
+        help="train on data without manifest.json; the run records that their SHA-256 was not verified",
+    )
     args = parser.parse_args()
     config = load_yaml(args.config)
     root = resolve_path(args.config, config["output"]["directory"]) / config["problem"]
@@ -23,7 +27,7 @@ def main() -> None:
     intervention = "learned" if args.variant == "main" else args.variant
     train(
         config, args.config.resolve(), args.seed, torch.device(args.device), output,
-        intervention=intervention,
+        intervention=intervention, allow_unverified_data=args.allow_unverified_data,
     )
 
 

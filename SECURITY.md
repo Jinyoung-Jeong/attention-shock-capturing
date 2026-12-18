@@ -1,4 +1,13 @@
-# Tensor-file loading
+# Security
+
+## Reporting a vulnerability
+
+Report a suspected vulnerability privately through this repository's
+**Security** tab (**Report a vulnerability**), not in a public issue. If that
+option is not available, open an issue that asks for a private contact,
+without details of the problem.
+
+## Tensor-file loading
 
 Verify downloaded artifacts against the release SHA-256 values before loading.
 Obtain the files and checksums from the authors' trusted release, not from an

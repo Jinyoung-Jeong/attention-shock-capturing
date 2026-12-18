@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import csv
+import os
+import secrets
+import shutil
 import time
 from pathlib import Path
 from typing import Callable
@@ -22,7 +25,7 @@ from .numerics import (
     shallow_water_weno5_flux,
 )
 from .training import advance_model
-from .utils import load_tensor_file, resolve_path, save_json
+from .utils import load_tensor_file, resolve_path, save_json, sha256_file
 
 
 def _classical_fe(problem: str, method: str, state: torch.Tensor, dt: torch.Tensor, batch: dict, gravity: float) -> torch.Tensor:
@@ -178,17 +181,41 @@ def checkpoint_selection(payload: dict, checkpoint: Path) -> str | None:
     return None
 
 
+def checkpoint_model_config(payload: dict) -> dict | None:
+    """Model settings a checkpoint was made with: released checkpoints record them as ``model_config``."""
+    if payload.get("model_config") is not None:
+        return dict(payload["model_config"])
+    config = payload.get("config")
+    if isinstance(config, dict) and isinstance(config.get("model"), dict):
+        return dict(config["model"])
+    return None
+
+
 @torch.no_grad()
 def evaluate(
     config: dict, config_path: Path, checkpoint: Path, device: torch.device,
     output_dir: Path, include_baselines: bool = True, attention_intervention: str = "learned",
 ) -> None:
+    if output_dir.exists() and any(output_dir.iterdir()):
+        raise FileExistsError(f"{output_dir} already holds files; write the evaluation to a new folder.")
     problem = config["problem"]
     data_path = resolve_path(config_path, config["data"]["directory"]) / problem / "test.pt"
     dataset = TrajectoryDataset(data_path)
     batch_size = int(config["evaluation"]["batch_size"])
     loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=0)
     payload = load_tensor_file(checkpoint, map_location=device)
+    if payload.get("problem", problem) != problem:
+        raise ValueError(f"{checkpoint.name} is a {payload['problem']} checkpoint, not {problem}.")
+    # Weights of the same shape can be loaded into another configuration (for example another head
+    # count), which would silently evaluate a different model.
+    model_config = checkpoint_model_config(payload)
+    if model_config is None:
+        raise ValueError(f"{checkpoint.name} records no model settings to check against the configuration.")
+    if model_config != config["model"]:
+        raise ValueError(
+            f"{checkpoint.name} was made with the model settings {model_config}, "
+            f"but the configuration gives {config['model']}."
+        )
     model = build_model(problem, config["model"]).to(device)
     model.load_state_dict(payload["model"])
     model.eval()
@@ -311,20 +338,32 @@ def evaluate(
                     )
                 offset += state.shape[0]
             print(f"evaluated {problem}: {name}, CFL={cfl}", flush=True)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    with (output_dir / "per_sample.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(records[0]))
-        writer.writeheader()
-        writer.writerows(records)
-    summary = _summarize(records)
-    with (output_dir / "summary.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(summary[0]))
-        writer.writeheader()
-        writer.writerows(summary)
-    save_json(output_dir / "metadata.json", {
-        "checkpoint": checkpoint.name, "checkpoint_epoch": payload.get("epoch"),
-        "checkpoint_seed": payload.get("seed"), "checkpoint_selection": checkpoint_selection(payload, checkpoint),
-        "training_intervention": trained, "attention_intervention": attention_intervention,
-        "method_label": attention_name, "include_baselines": include_baselines,
-        "conservation_definition": "Unweighted cell-sum error; maximum over independent components. Shallow-water h and q errors are also reported separately.",
-    })
+    # The files are completed in a new folder and moved into place together, so a failure never
+    # leaves a mixture of new and earlier results.
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    work = output_dir.with_name(f".{output_dir.name}.{secrets.token_hex(4)}.partial")
+    work.mkdir()  # a new folder with the usual permissions; fails rather than reuse an existing one
+    try:
+        with (work / "per_sample.csv").open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(records[0]))
+            writer.writeheader()
+            writer.writerows(records)
+        summary = _summarize(records)
+        with (work / "summary.csv").open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(summary[0]))
+            writer.writeheader()
+            writer.writerows(summary)
+        save_json(work / "metadata.json", {
+            "checkpoint": checkpoint.name, "checkpoint_sha256": sha256_file(checkpoint),
+            "checkpoint_epoch": payload.get("epoch"), "checkpoint_seed": payload.get("seed"),
+            "checkpoint_selection": checkpoint_selection(payload, checkpoint), "model_config": model_config,
+            "training_intervention": trained, "attention_intervention": attention_intervention,
+            "method_label": attention_name, "include_baselines": include_baselines,
+            "conservation_definition": "Unweighted cell-sum error; maximum over independent components. Shallow-water h and q errors are also reported separately.",
+        })
+        if output_dir.exists():
+            output_dir.rmdir()  # empty, as checked at the start; fails if files appeared since
+        os.replace(work, output_dir)
+    finally:
+        if work.exists():
+            shutil.rmtree(work)

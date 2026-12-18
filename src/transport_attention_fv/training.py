@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import csv
 import hashlib
 import json
@@ -17,7 +18,14 @@ from torch.utils.data import DataLoader
 from .data import TrajectoryDataset, check_existing_split
 from .models import build_model
 from .numerics import conservative_update_1d, conservative_update_2d
-from .utils import load_tensor_file, resolve_path, runtime_manifest, save_json, seed_everything
+from .utils import (
+    load_tensor_file,
+    resolve_path,
+    runtime_manifest,
+    save_json,
+    seed_everything,
+    sha256_file,
+)
 
 
 def advance_model(problem: str, model: nn.Module, state: torch.Tensor, dt: torch.Tensor, batch: dict, intervention: str = "learned") -> torch.Tensor:
@@ -125,6 +133,7 @@ def _rollout_curriculum(epoch: int, epochs: int, minimum: int, maximum: int) -> 
 
 LOG_FIELDS = ["epoch", "rollout", "loss", "val_failures", "val_l2", "lr", "skipped"]
 BEST_CHECKPOINTS = {"best_large_step": "checkpoint_best_large_step.pt", "best_mixed": "checkpoint_best_mixed.pt"}
+DATA_SPLITS = ("train", "validation")
 
 
 def capture_rng_state() -> dict[str, Any]:
@@ -157,7 +166,11 @@ def restore_rng_state(state: dict[str, Any]) -> None:
     ))
     torch.set_rng_state(state["torch"].cpu())
     if state["cuda"] and torch.cuda.is_available():
-        torch.cuda.set_rng_state_all([value.cpu() for value in state["cuda"]])
+        if len(state["cuda"]) == torch.cuda.device_count():
+            torch.cuda.set_rng_state_all([value.cpu() for value in state["cuda"]])
+        else:  # the states cannot be matched to devices; training draws its random numbers on the CPU
+            print(f"The checkpoint holds CUDA random states for {len(state['cuda'])} devices and this machine "
+                  f"has {torch.cuda.device_count()}; the CUDA states are not restored.", flush=True)
 
 
 def _save_checkpoint(payload: dict[str, Any], path: Path) -> None:
@@ -187,25 +200,132 @@ def _rewrite_log(path: Path, rows: list[dict[str, str]]) -> None:
     os.replace(temporary, path)
 
 
-def _check_training_data(data_root: Path) -> None:
-    """Refuse training or validation data whose bytes differ from the SHA-256 in the data manifest."""
+def _without_paths(config: dict[str, Any]) -> dict[str, Any]:
+    """A configuration without the folders it reads from and writes to: moving them keeps the protocol."""
+    protocol = copy.deepcopy(config)
+    for section in ("data", "output"):
+        if isinstance(protocol.get(section), dict):
+            protocol[section].pop("directory", None)
+    return protocol
+
+
+def _data_record(config: dict[str, Any], data_root: Path, allow_unverified: bool) -> dict[str, Any]:
+    """SHA-256 of the training and validation files, checked against their data manifest."""
+    digests = {split: sha256_file(data_root / f"{split}.pt") for split in DATA_SPLITS}
     manifest_path = data_root / "manifest.json"
-    if not manifest_path.exists():
-        print(f"{data_root} has no manifest.json; the training data are used without a SHA-256 check.", flush=True)
-        return
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    for split in ("train", "validation"):
-        check_existing_split(data_root / f"{split}.pt", split, manifest)
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        generated = manifest.get("data_config")
+        if (manifest.get("problem") != config["problem"] or not isinstance(generated, dict)
+                or _without_paths({"data": generated}) != _without_paths({"data": config["data"]})):
+            raise RuntimeError(
+                f"The data in {data_root} were generated for another problem or data protocol than this "
+                "configuration gives. Generate data for this configuration, or use the configuration of these data."
+            )
+        for split in DATA_SPLITS:
+            check_existing_split(data_root / f"{split}.pt", split, manifest, actual=digests[split])
+        return {"sha256": digests, "verified": True}
+    if not allow_unverified:
+        raise RuntimeError(
+            f"{data_root} has no manifest.json, so the training data cannot be checked against their recorded "
+            "SHA-256. Regenerate them with scripts/generate_data.py, or pass --allow-unverified-data to train "
+            "on them without that check."
+        )
+    print(f"{data_root} has no manifest.json; training on unverified data as requested. The run records "
+          "their SHA-256 and that they were not verified.", flush=True)
+    return {"sha256": digests, "verified": False}
+
+
+def _identity(payload: dict[str, Any]) -> tuple:
+    """What makes two checkpoints parts of the same run."""
+    return (payload.get("seed"), payload.get("problem"), payload.get("training_intervention", "learned"),
+            _without_paths(payload.get("config") or {}))
+
+
+def _best_record(path: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    return {"epoch": int(payload["epoch"]), "sha256": sha256_file(path),
+            "validation_large": payload["validation_large"],
+            "validation_mixed_l2": float(payload["validation_mixed_l2"])}
+
+
+def _check_best_checkpoints(
+    best_paths: dict[str, Path], resume: dict[str, Any], start_epoch: int, log_rows: list[dict[str, str]],
+) -> tuple[dict[str, dict | None], list[tuple[Path, Path | None]], list[str]]:
+    """Check that the best checkpoints are the ones this run selected, before any file is changed.
+
+    Returns the best-checkpoint records, the pending files to move into place (or remove, when the
+    target is None) and notes on what could not be checked.
+    """
+    records: dict[str, dict | None] = {}
+    moves: list[tuple[Path, Path | None]] = []
+    notes: list[str] = []
+    recorded = resume.get("best_checkpoints")
+    for selection, path in best_paths.items():
+        pending = _pending(path)
+        if recorded is not None:
+            record = recorded.get(selection)
+            if record is None:  # nothing selected yet, as before the first validation
+                if path.exists():
+                    raise RuntimeError(
+                        f"{path} exists, but this run had selected no {selection} checkpoint by epoch "
+                        f"{start_epoch}; it belongs to another run. Move it to another directory."
+                    )
+                if pending.exists():
+                    moves.append((pending, None))
+            elif path.exists() and sha256_file(path) == record["sha256"]:
+                if pending.exists():  # from an epoch after the latest checkpoint, which is run again
+                    moves.append((pending, None))
+            elif pending.exists() and sha256_file(pending) == record["sha256"]:
+                moves.append((pending, path))  # saved by the epoch of the latest checkpoint
+            else:
+                raise RuntimeError(
+                    f"The {path.name} that this run selected at epoch {record['epoch']} is missing or has been "
+                    "replaced. Restore it, or move the run aside and train it again; resuming would select "
+                    "from the remaining epochs only."
+                )
+            records[selection] = record
+            continue
+        # A latest checkpoint from an earlier version records no best checkpoints: check what can be checked.
+        candidate = path if path.exists() else None
+        if pending.exists():
+            if int(load_tensor_file(pending, map_location="cpu")["epoch"]) == start_epoch:
+                moves.append((pending, path))
+                candidate = pending
+            else:
+                moves.append((pending, None))
+        records[selection] = None
+        if candidate is not None:
+            payload = load_tensor_file(candidate, map_location="cpu")
+            if _identity(payload) != _identity(resume) or int(payload["epoch"]) > start_epoch:
+                raise RuntimeError(
+                    f"{candidate} is not a checkpoint of this run (seed, problem, intervention, configuration "
+                    "or epoch differ). Move it to another directory."
+                )
+            records[selection] = _best_record(candidate, payload)
+    if recorded is None:
+        validated = [row for row in log_rows if row["val_failures"] not in ("inf", "")]
+        if validated and records["best_large_step"] is None:
+            raise RuntimeError(
+                f"The log records validated epochs up to {start_epoch}, but {best_paths['best_large_step'].name} "
+                "is missing. Restore it, or move the run aside and train it again."
+            )
+        notes.append(
+            "The latest checkpoint comes from an earlier version and records neither its best checkpoints nor "
+            "its data: the best checkpoints were checked for the run's seed, problem, intervention, configuration "
+            "and epoch, and the data against their manifest only."
+        )
+    return records, moves, notes
 
 
 def train(
     config: dict[str, Any], config_path: Path, seed: int, device: torch.device,
-    output_dir: Path, intervention: str = "learned",
+    output_dir: Path, intervention: str = "learned", allow_unverified_data: bool = False,
 ) -> None:
     latest_path = output_dir / "checkpoint_latest.pt"
+    best_paths = {selection: output_dir / name for selection, name in BEST_CHECKPOINTS.items()}
     if not latest_path.exists():
         # Without a latest checkpoint a run starts from initialization and would overwrite these files.
-        found = [name for name in BEST_CHECKPOINTS.values() if (output_dir / name).exists()]
+        found = [path.name for path in best_paths.values() if path.exists()]
         if found:
             raise RuntimeError(
                 f"{output_dir} holds {' and '.join(found)} but no checkpoint_latest.pt, so these are not "
@@ -215,7 +335,7 @@ def train(
     seed_everything(seed, deterministic=bool(config["training"].get("deterministic", False)))
     problem = config["problem"]
     data_root = resolve_path(config_path, config["data"]["directory"]) / problem
-    _check_training_data(data_root)
+    data = _data_record(config, data_root, allow_unverified_data)
     train_data = TrajectoryDataset(data_root / "train.pt")
     val_data = TrajectoryDataset(data_root / "validation.pt")
     training = config["training"]
@@ -231,39 +351,35 @@ def train(
         optimizer, T_max=max(1, epochs), eta_min=float(training["minimum_learning_rate"])
     )
     log_path = output_dir / "training.csv"
-    best_paths = {selection: output_dir / name for selection, name in BEST_CHECKPOINTS.items()}
+    records: dict[str, dict | None] = {selection: None for selection in BEST_CHECKPOINTS}
     best_large = (math.inf, math.inf)
     best_mixed = math.inf
     skipped = 0
     start_epoch = 0
     if latest_path.exists():
+        # Every check comes before any file of the run is changed.
         resume = load_tensor_file(latest_path, map_location=device)
         if (resume.get("seed") != seed or resume.get("problem") != problem
                 or resume.get("training_intervention", "learned") != intervention):
             raise ValueError(f"Checkpoint identity mismatch: {latest_path}")
-        if resume.get("config") != config:
+        if _without_paths(resume.get("config") or {}) != _without_paths(config):
             raise ValueError(
                 f"Checkpoint protocol mismatch: {latest_path}. "
                 "Move the prior run aside; do not resume it under a changed configuration."
             )
-        model.load_state_dict(resume["model"])
-        optimizer.load_state_dict(resume["optimizer"])
-        if "scheduler" in resume:
-            scheduler.load_state_dict(resume["scheduler"])
+        recorded_data = resume.get("data_sha256")
+        if recorded_data is not None and recorded_data != data["sha256"]:
+            changed = [split for split in DATA_SPLITS if recorded_data.get(split) != data["sha256"][split]]
+            raise RuntimeError(
+                f"The {' and '.join(changed)} data differ from those this run was trained on ({latest_path}). "
+                "Restore those data, or move the run aside and train it again."
+            )
         start_epoch = int(resume["epoch"])
-        for path in best_paths.values():
-            pending = _pending(path)
-            if pending.exists():
-                # Saved by the epoch of the latest checkpoint: keep it. Saved by a later epoch,
-                # which did not finish: discard it, because that epoch is run again.
-                if int(load_tensor_file(pending, map_location="cpu")["epoch"]) == start_epoch:
-                    os.replace(pending, path)
-                else:
-                    pending.unlink()
         rows = _log_rows(log_path)
         logged = [row for row in rows if int(row["epoch"]) <= start_epoch]
+        records, moves, notes = _check_best_checkpoints(best_paths, resume, start_epoch, logged)
         if start_epoch >= epochs:
-            missing = [] if best_paths["best_large_step"].exists() else [best_paths["best_large_step"].name]
+            missing = [] if records["best_large_step"] is not None else [best_paths["best_large_step"].name]
             if not logged or int(logged[-1]["epoch"]) != start_epoch:
                 missing.append(f"the {log_path.name} row of epoch {start_epoch}")
             if missing:
@@ -271,17 +387,27 @@ def train(
                     f"{latest_path} records a finished run, but {' and '.join(missing)} is missing. "
                     "Move the run aside and train it again."
                 )
+        model.load_state_dict(resume["model"])
+        optimizer.load_state_dict(resume["optimizer"])
+        if "scheduler" in resume:
+            scheduler.load_state_dict(resume["scheduler"])
+        for note in notes:
+            print(note, flush=True)
+        for source, target in moves:
+            if target is None:
+                source.unlink()
+            else:
+                os.replace(source, target)
+        if start_epoch >= epochs:
             print(f"Already complete: {latest_path} ({start_epoch}/{epochs})", flush=True)
             return
         if len(logged) != len(rows):  # rows of an epoch whose latest checkpoint was not saved
             _rewrite_log(log_path, logged)
-        if best_paths["best_large_step"].exists():
-            prior = load_tensor_file(best_paths["best_large_step"], map_location="cpu")
-            metric = prior["validation_large"]
+        if records["best_large_step"] is not None:
+            metric = records["best_large_step"]["validation_large"]
             best_large = (metric["failures"], metric["median_l2"])
-        if best_paths["best_mixed"].exists():
-            prior = load_tensor_file(best_paths["best_mixed"], map_location="cpu")
-            best_mixed = float(prior["validation_mixed_l2"])
+        if records["best_mixed"] is not None:
+            best_mixed = float(records["best_mixed"]["validation_mixed_l2"])
         if "skipped" in resume:
             skipped = int(resume["skipped"])
         else:
@@ -303,6 +429,7 @@ def train(
     output_dir.mkdir(parents=True, exist_ok=True)
     save_json(output_dir / "runtime.json", {
         **runtime_manifest(), "seed": seed, "problem": problem, "training_intervention": intervention,
+        "data_sha256": data["sha256"], "data_verified": data["verified"],
     })
     new_log = not log_path.exists() or start_epoch == 0
     mode = "w" if new_log else "a"
@@ -366,17 +493,23 @@ def train(
                 "training_intervention": intervention,
                 "validation_large": large, "validation_mixed_l2": mixed_l2,
                 "skipped": skipped, "rng_state": capture_rng_state(),
+                "data_sha256": data["sha256"], "data_verified": data["verified"],
             }
             # Model selection: fewest validation failures, then the lowest median validation L2.
             # A new best checkpoint waits under a temporary name until the latest checkpoint records
-            # its epoch, so a crash never leaves a best checkpoint from an epoch that is run again.
+            # its epoch and SHA-256, so a crash never leaves a best checkpoint from an epoch that is
+            # run again, and a resume can tell the run's own best checkpoints from any other file.
             large_key = (large["failures"], large["median_l2"])
             if large_key < best_large:
                 best_large = large_key
-                _save_checkpoint({**payload, "selection": "best_large_step"}, _pending(best_paths["best_large_step"]))
+                pending = _pending(best_paths["best_large_step"])
+                _save_checkpoint({**payload, "selection": "best_large_step"}, pending)
+                records["best_large_step"] = _best_record(pending, payload)
             if mixed_l2 < best_mixed:
                 best_mixed = mixed_l2
-                _save_checkpoint({**payload, "selection": "best_mixed"}, _pending(best_paths["best_mixed"]))
+                pending = _pending(best_paths["best_mixed"])
+                _save_checkpoint({**payload, "selection": "best_mixed"}, pending)
+                records["best_mixed"] = _best_record(pending, payload)
             row = {
                 "epoch": epoch + 1, "rollout": rollout, "loss": total / max(updates, 1),
                 "val_failures": large["failures"], "val_l2": large["median_l2"],
@@ -384,7 +517,7 @@ def train(
             }
             writer.writerow(row)
             handle.flush()
-            _save_checkpoint({**payload, "selection": "latest"}, latest_path)
+            _save_checkpoint({**payload, "selection": "latest", "best_checkpoints": copy.deepcopy(records)}, latest_path)
             for path in best_paths.values():
                 if _pending(path).exists():
                     os.replace(_pending(path), path)

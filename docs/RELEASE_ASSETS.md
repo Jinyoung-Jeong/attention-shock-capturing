@@ -26,13 +26,17 @@ python -m zipfile -e ../release_assets/reported_checkpoints.zip ../released_chec
 The verifier checks the downloaded files against `SHA256SUMS.txt`; it does not
 download missing archives. Data appear under `artifacts/production/data/`,
 where training reads them; data generation and training check them against the
-SHA-256 in their manifest. Inside `../released_checkpoints`, the full-attention
+SHA-256 in their manifest. Extracting the data archive replaces data and a
+manifest already in that folder, so extract it into a fresh copy if the folder
+holds data of your own. Inside `../released_checkpoints`, the full-attention
 controls are under `artifacts/production/runs/burgers_1d/`, the
 uniform-aggregation controls in its `ablations/uniform/` folder and the MLPs
 under `artifacts/production/control_runs/burgers_1d/`. These are the folders in
 which training writes new runs, so keep the released checkpoints outside the
 repository; training does not start in a folder that holds best checkpoints
 without the run's own `checkpoint_latest.pt`.
+`study/response/replay_controls.py` reads `reported_checkpoints.zip` directly,
+without extraction.
 
 The archives are released under [CC BY 4.0](../LICENSE-DATA.md). The checkpoint
 archive contains inference weights and public metadata only; optimizer and
