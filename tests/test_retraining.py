@@ -10,10 +10,11 @@ import pytest
 import torch
 import yaml
 
-from transport_attention_fv import training
+from transport_attention_fv import evaluation, training
 from transport_attention_fv.data import check_existing_split
 from transport_attention_fv.evaluation import (
     checkpoint_selection,
+    evaluate,
     method_label,
     training_intervention,
 )
@@ -102,10 +103,10 @@ def test_data_generation_checks_every_split_before_generating(tmp_path):
 
 # Training ---------------------------------------------------------------------------------
 
-def _tiny_training_setup(tmp_path: Path) -> dict:
-    generator = torch.Generator().manual_seed(3)
+def _write_data(folder: Path, seed: int = 3) -> None:
+    """Small 1D trajectories and their manifest, as scripts/generate_data.py records them."""
+    generator = torch.Generator().manual_seed(seed)
     cells = torch.arange(32) / 32
-    folder = tmp_path / "data" / "burgers_1d"
     folder.mkdir(parents=True, exist_ok=True)
     for split, count in (("train", 8), ("validation", 4)):
         phase = 2 * torch.pi * torch.rand(count, 1, 1, generator=generator)
@@ -114,6 +115,13 @@ def _tiny_training_setup(tmp_path: Path) -> dict:
         states = amplitude * torch.sin(2 * torch.pi * (cells.view(1, 1, -1) - drift) + phase)
         torch.save({"states": states.float(), "dt_base": torch.full((count,), 0.25 / 32),
                     "parameters": {}, "metadata": {}}, folder / f"{split}.pt")
+    manifest = {"problem": "burgers_1d", "data_config": {},
+                "splits": {split: {"sha256": sha256_file(folder / f"{split}.pt")} for split in ("train", "validation")}}
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+
+def _tiny_training_setup(tmp_path: Path) -> dict:
+    _write_data(tmp_path / "data" / "burgers_1d")
     return {
         "problem": "burgers_1d",
         "data": {"directory": str(tmp_path / "data")},
@@ -183,7 +191,12 @@ def test_resumed_training_matches_an_uninterrupted_run(monkeypatch, tmp_path):
     config = _tiny_training_setup(tmp_path)
     uninterrupted = _train(config, tmp_path, "uninterrupted")
     assert uninterrupted["epoch"] == 3 and "rng_state" in uninterrupted and "skipped" in uninterrupted
-    assert _best(tmp_path, "uninterrupted")["selection"] == "best_large_step"
+    best = _best(tmp_path, "uninterrupted")
+    assert best["selection"] == "best_large_step"
+    record = uninterrupted["best_checkpoints"]["best_large_step"]
+    assert record["epoch"] == best["epoch"]
+    assert record["sha256"] == sha256_file(tmp_path / "uninterrupted" / "checkpoint_best_large_step.pt")
+    assert set(uninterrupted["data_sha256"]) == {"train", "validation"} and uninterrupted["data_verified"]
 
     _interrupt_after_first_epoch(monkeypatch, config, tmp_path, "resumed")
     assert load_tensor_file(tmp_path / "resumed" / "checkpoint_latest.pt", map_location="cpu")["epoch"] == 1
@@ -222,7 +235,8 @@ def test_a_checkpoint_from_earlier_code_resumes_on_a_new_sequence(monkeypatch, t
     _interrupt_after_first_epoch(monkeypatch, config, tmp_path, "legacy")
     latest = tmp_path / "legacy" / "checkpoint_latest.pt"
     payload = load_tensor_file(latest, map_location="cpu")
-    del payload["rng_state"], payload["skipped"]
+    for key in ("rng_state", "skipped", "best_checkpoints", "data_sha256", "data_verified"):
+        del payload[key]  # as written by the first version of the training code
     torch.save(payload, latest)
     rows = training._log_rows(tmp_path / "legacy" / "training.csv")
     rows[0]["skipped"] = "5"
@@ -254,16 +268,111 @@ def test_training_never_overwrites_checkpoints_it_cannot_resume(tmp_path):
 
 def test_training_refuses_data_that_differ_from_their_manifest(tmp_path):
     config = _tiny_training_setup(tmp_path)
-    folder = tmp_path / "data" / "burgers_1d"
-    manifest = {"problem": "burgers_1d",
-                "splits": {split: {"sha256": sha256_file(folder / f"{split}.pt")} for split in ("train", "validation")}}
-    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     _train(config, tmp_path, "checked")
-    with (folder / "train.pt").open("ab") as handle:
+    with (tmp_path / "data" / "burgers_1d" / "train.pt").open("ab") as handle:
         handle.write(b"\0")
     with pytest.raises(RuntimeError, match="does not match"):
         _train(config, tmp_path, "refused")
     assert not (tmp_path / "refused").exists()
+
+
+def test_training_checks_the_data_protocol_and_needs_a_manifest(tmp_path):
+    config = _tiny_training_setup(tmp_path)
+    folder = tmp_path / "data" / "burgers_1d"
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    manifest["data_config"] = {"split_seeds": {"train": 1102}}  # generated under other settings
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="another problem or data protocol"):
+        _train(config, tmp_path, "other_protocol")
+    (folder / "manifest.json").unlink()
+    with pytest.raises(RuntimeError, match="no manifest.json"):
+        _train(config, tmp_path, "unverified")
+    assert not (tmp_path / "other_protocol").exists() and not (tmp_path / "unverified").exists()
+    output = tmp_path / "unverified"
+    training.train(config, tmp_path / "config.yaml", 7, torch.device("cpu"), output, allow_unverified_data=True)
+    runtime = json.loads((output / "runtime.json").read_text(encoding="utf-8"))
+    assert runtime["data_verified"] is False and set(runtime["data_sha256"]) == {"train", "validation"}
+    assert load_tensor_file(output / "checkpoint_latest.pt")["data_verified"] is False
+
+
+def test_resume_refuses_data_changed_since_the_run_started(monkeypatch, tmp_path):
+    config = _tiny_training_setup(tmp_path)
+    _interrupt_after_first_epoch(monkeypatch, config, tmp_path, "run")
+    _write_data(tmp_path / "data" / "burgers_1d", seed=4)  # regenerated: new files with a matching manifest
+    before = _hashes(tmp_path / "run")
+    with pytest.raises(RuntimeError, match="train and validation data differ"):
+        _train(config, tmp_path, "run")
+    assert _hashes(tmp_path / "run") == before  # nothing was changed before the check
+
+
+def test_moved_data_keep_a_run_resumable(monkeypatch, tmp_path):
+    config = _tiny_training_setup(tmp_path)
+    uninterrupted = _train(config, tmp_path, "uninterrupted")
+    _interrupt_after_first_epoch(monkeypatch, config, tmp_path, "moved")
+    shutil.move(tmp_path / "data", tmp_path / "relocated")
+    moved = {**config, "data": {"directory": str(tmp_path / "relocated")}}
+    assert _same_weights(uninterrupted, _train(moved, tmp_path, "moved"))
+
+
+def test_resume_refuses_best_checkpoints_that_are_not_the_runs_own(monkeypatch, tmp_path):
+    config = _tiny_training_setup(tmp_path)
+    training.train(config, tmp_path / "config.yaml", 8, torch.device("cpu"), tmp_path / "other")
+    released = ROOT / "checkpoints/samples/burgers_1d_seed_2027.pt"
+
+    _train(config, tmp_path, "finished")
+    own = tmp_path / "finished" / "checkpoint_best_large_step.pt"
+    shutil.copyfile(own, tmp_path / "own_best.pt")
+    shutil.copyfile(tmp_path / "other" / "checkpoint_best_large_step.pt", own)  # another seed's best
+    before = _hashes(tmp_path / "finished")
+    with pytest.raises(RuntimeError, match="missing or has been replaced"):
+        _train(config, tmp_path, "finished")
+    assert _hashes(tmp_path / "finished") == before
+    shutil.copyfile(tmp_path / "own_best.pt", own)
+    _train(config, tmp_path, "finished")  # its own best again: already complete
+
+    _interrupt_after_first_epoch(monkeypatch, config, tmp_path, "interrupted")
+    best = tmp_path / "interrupted" / "checkpoint_best_large_step.pt"
+    shutil.copyfile(released, best)
+    before = _hashes(tmp_path / "interrupted")
+    with pytest.raises(RuntimeError, match="missing or has been replaced"):
+        _train(config, tmp_path, "interrupted")
+    assert _hashes(tmp_path / "interrupted") == before
+    best.unlink()  # a lost best checkpoint: resuming would select from the remaining epochs only
+    with pytest.raises(RuntimeError, match="missing or has been replaced"):
+        _train(config, tmp_path, "interrupted")
+
+
+def test_a_run_resumes_before_its_first_validation(monkeypatch, tmp_path):
+    config = _tiny_training_setup(tmp_path)
+    config["training"]["validation_interval"] = 2
+    uninterrupted = _train(config, tmp_path, "uninterrupted")
+    _interrupt_after_first_epoch(monkeypatch, config, tmp_path, "early")
+    latest = load_tensor_file(tmp_path / "early" / "checkpoint_latest.pt")
+    assert latest["best_checkpoints"] == {"best_large_step": None, "best_mixed": None}
+    foreign = tmp_path / "early" / "checkpoint_best_large_step.pt"
+    shutil.copyfile(ROOT / "checkpoints/samples/burgers_1d_seed_2027.pt", foreign)
+    with pytest.raises(RuntimeError, match="selected no best_large_step"):
+        _train(config, tmp_path, "early")
+    foreign.unlink()
+    assert _same_weights(uninterrupted, _train(config, tmp_path, "early"))
+
+
+def test_a_checkpoint_from_earlier_code_still_refuses_another_runs_best(monkeypatch, tmp_path):
+    config = _tiny_training_setup(tmp_path)
+    training.train(config, tmp_path / "config.yaml", 8, torch.device("cpu"), tmp_path / "other")
+    _interrupt_after_first_epoch(monkeypatch, config, tmp_path, "legacy")
+    latest = tmp_path / "legacy" / "checkpoint_latest.pt"
+    payload = load_tensor_file(latest, map_location="cpu")
+    for key in ("best_checkpoints", "data_sha256", "data_verified"):
+        del payload[key]  # as written by the previous version
+    torch.save(payload, latest)
+    best = tmp_path / "legacy" / "checkpoint_best_large_step.pt"
+    shutil.copyfile(tmp_path / "other" / "checkpoint_best_large_step.pt", best)
+    with pytest.raises(RuntimeError, match="not a checkpoint of this run"):
+        _train(config, tmp_path, "legacy")
+    best.unlink()
+    with pytest.raises(RuntimeError, match="is missing"):
+        _train(config, tmp_path, "legacy")
 
 
 # Evaluation -------------------------------------------------------------------------------
@@ -291,3 +400,53 @@ def test_evaluation_reads_how_a_checkpoint_was_trained_and_selected():
     assert checkpoint_selection({"selection": "best_large_step"}, Path("burgers_1d_seed_2027.pt")) == "best_large_step"
     assert checkpoint_selection({}, Path("run/checkpoint_best_mixed.pt")) == "best_mixed"
     assert checkpoint_selection({}, Path("weights.pt")) is None
+
+
+def _tiny_evaluation(tmp_path: Path) -> tuple[dict, Path]:
+    config_path = ROOT / "configs/production/burgers_1d.yaml"
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    sample = load_tensor_file(ROOT / "data/samples/burgers_1d.pt")
+    folder = tmp_path / "data" / "burgers_1d"
+    folder.mkdir(parents=True)
+    torch.save({"states": sample["states"][:1, :2], "dt_base": sample["dt_base"][:1],
+                "parameters": {key: value[:1] for key, value in sample["parameters"].items()},
+                "metadata": sample["metadata"]}, folder / "test.pt")
+    config["data"].update(directory=str(folder.parent), base_frames=1)
+    config["evaluation"].update(cfl_values=[0.4], batch_size=1, timing_samples=1, timing_warmup=0, timing_repeats=1)
+    return config, config_path
+
+
+FROZEN = ROOT / "checkpoints/samples/burgers_1d_frozen_paper.pt"
+
+
+def test_evaluation_refuses_other_model_settings(tmp_path):
+    config, config_path = _tiny_evaluation(tmp_path)
+    config["model"]["heads"] = 2  # the same tensor shapes, but another model
+    with pytest.raises(ValueError, match="model settings"):
+        evaluate(config, config_path, FROZEN, torch.device("cpu"), tmp_path / "out", include_baselines=False)
+    assert not (tmp_path / "out").exists()
+
+
+def test_evaluation_publishes_a_complete_new_folder_or_nothing(monkeypatch, tmp_path):
+    config, config_path = _tiny_evaluation(tmp_path)
+    used = tmp_path / "used"
+    used.mkdir()
+    (used / "summary.csv").write_text("earlier results\n", encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        evaluate(config, config_path, FROZEN, torch.device("cpu"), used, include_baselines=False)
+
+    def fail(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(evaluation, "save_json", fail)
+    with pytest.raises(OSError, match="disk full"):
+        evaluate(config, config_path, FROZEN, torch.device("cpu"), tmp_path / "failed", include_baselines=False)
+    monkeypatch.undo()
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["data", "used"]  # no partial folder left
+    output = tmp_path / "new"
+    evaluate(config, config_path, FROZEN, torch.device("cpu"), output, include_baselines=False,
+             attention_intervention="uniform")
+    assert sorted(path.name for path in output.iterdir()) == ["metadata.json", "per_sample.csv", "summary.csv"]
+    metadata = json.loads((output / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["method_label"] == "Inference intervention: uniform weights"
+    assert metadata["checkpoint_sha256"] == sha256_file(FROZEN) and metadata["model_config"]["heads"] == 4

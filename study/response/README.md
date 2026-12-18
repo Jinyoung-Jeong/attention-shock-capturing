@@ -14,7 +14,7 @@ The nine tables have 44 rows and 259 displayed cells, including labels and paire
 
 **Table XX, first row, Full.** The saved display is **0.015690**. The median over the 35 case–seed conditions, each first reduced to its median over the jointly accepted frames, is **0.0156894914490718**, which rounds directly to **0.015689** at six decimal places. The checker prints this last-place difference and separately checks the underlying value. It leaves the archived display unchanged. The count of cases where Full has lower adjacent-state error remains 34/35 against Uniform and 33/35 against the ordered MLP. The source of the rounding difference has not been established.
 
-**Table XXI and new rollouts.** The checker computes Tables XX and XXI from the archived records of the control rollouts; it does not roll the models out again. Rolling the 324 control trajectories (108 case–target–seed conditions × three architectures) out again from the released checkpoints on one CPU reproduces the Full and trained-Uniform final-field errors to within 6 × 10⁻⁵ relative error. The ordered-stencil MLP rollouts amplify rounding differences: under three Intel MKL code paths (default AVX-512, AVX2 and the compatible path), individual MLP errors differed from the archived values by more than 1% in 34, 22 and 4 of the 36 conditions at targets 0.4, 0.8 and 1.6, and by up to 22%; a one-ulp change in a single cell after the first update changed an MLP final error by 10–20%. The seed-2029 median at target 1.6 was 0.015582–0.015662 against the archived 0.015603; the other Table XXI entries were unchanged at the displayed precision. In every setting Full had a lower final error than both trained controls in all 108 conditions.
+**Table XXI and new rollouts.** The checker computes Tables XX and XXI from the archived records of the control rollouts; it does not roll the models out again. Rolling the controls out again gives the same Full and trained-Uniform errors, while the ordered-stencil MLP errors vary with the CPU and math library; see [the next section](#rolling-the-controls-out-again).
 
 | Location | Files | Aggregation |
 |---|---|---|
@@ -26,6 +26,16 @@ The nine tables have 44 rows and 259 displayed cells, including labels and paire
 | Table XXII | [Regional averages](repeats/regional_per_field.csv), three smooth-face arrays in `repeats/` | Each file stores the flattened face identifiers (`face_id`), the mean-state transport scale (`target`) and the weighted upstream distance (`reach`) of 56,220 smooth interfaces. Correlation and through-origin slope use individual faces. The nearest-upstream weights average over 512 fields within each region. These repeated realizations (Appendix B.3) are distinct from the controls of Tables XX–XXI. |
 | Tables XXIII–XXIV | [Trajectories](fronts/trajectories.csv), [schedules](fronts/schedules.csv) | Compute baseline RMS errors and intervention-minus-baseline shifts on matching physical times for Case 9. Integrate half the sum of the two fitted states by the trapezoidal rule. Position and travel use physical distance. |
 | Table XXV | [Learned and WENO histories](fronts/weno.csv) | Use common accepted post-interaction frames with the selected extraction. Travel and endpoint errors are in cells on the 256-cell grid. |
+
+## Rolling the controls out again
+
+[replay_controls.py](replay_controls.py) rolls the nine released controls out again for the 324 archived trajectories (108 case–target–seed conditions × three architectures). It reads `reported_checkpoints.zip` of release v0.1.0 ([release assets](../../docs/RELEASE_ASSETS.md)) without extracting it, needs the installed package and takes about 10 s on one CPU thread:
+
+```sh
+python -I -B study/response/replay_controls.py --archive ../release_assets/reported_checkpoints.zip
+```
+
+On one Intel Xeon CPU with AVX-512 (Python 3.13, PyTorch 2.16.0+cpu, float64, one thread), the replays reproduce the archived Full and trained-Uniform final-field errors to within 6 × 10⁻⁵ relative error. The ordered-stencil MLP rollouts amplify rounding differences. Under three Intel MKL code paths (`MKL_CBWR` unset, `AVX2` and `COMPATIBLE`), individual MLP errors differed from the archived values by more than 1% in at least one of the three settings in 34, 22 and 4 of the 36 conditions at targets 0.4, 0.8 and 1.6, and by up to 22%. Raising one cell by one ulp after the first update (Case 1, target 1.6, seed 2028) changed that trajectory's final error by 8–17%. The seed-2029 median at target 1.6 was 0.015582–0.015662 against the archived 0.015603; the other Table XXI entries were unchanged at the displayed precision. In every setting Full had a lower final error than both trained controls in all 108 conditions. [replays.csv](controls/replays.csv) lists the archived error and the three replays of every trajectory; with `--output FILE` the script writes the archived and replayed error of every trajectory of a new run.
 
 ## Figures 4, 11 and 12
 
