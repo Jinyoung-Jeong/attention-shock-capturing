@@ -447,6 +447,8 @@ def test_evaluation_publishes_a_complete_new_folder_or_nothing(monkeypatch, tmp_
     evaluate(config, config_path, FROZEN, torch.device("cpu"), output, include_baselines=False,
              attention_intervention="uniform")
     assert sorted(path.name for path in output.iterdir()) == ["metadata.json", "per_sample.csv", "summary.csv"]
+    (tmp_path / "reference").mkdir()  # the published folder has the permissions of an ordinary new folder
+    assert output.stat().st_mode == (tmp_path / "reference").stat().st_mode
     metadata = json.loads((output / "metadata.json").read_text(encoding="utf-8"))
     assert metadata["method_label"] == "Inference intervention: uniform weights"
     assert metadata["checkpoint_sha256"] == sha256_file(FROZEN) and metadata["model_config"]["heads"] == 4

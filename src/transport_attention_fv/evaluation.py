@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import csv
 import os
+import secrets
 import shutil
-import tempfile
 import time
 from pathlib import Path
 from typing import Callable
@@ -341,7 +341,8 @@ def evaluate(
     # The files are completed in a new folder and moved into place together, so a failure never
     # leaves a mixture of new and earlier results.
     output_dir.parent.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix=f".{output_dir.name}.", dir=output_dir.parent))
+    work = output_dir.with_name(f".{output_dir.name}.{secrets.token_hex(4)}.partial")
+    work.mkdir()  # a new folder with the usual permissions; fails rather than reuse an existing one
     try:
         with (work / "per_sample.csv").open("w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(handle, fieldnames=list(records[0]))
