@@ -42,7 +42,7 @@ Cell averages advance with one shared flux per face,
 
 <p align="center">u<sub>i</sub><sup>n+1</sup> = u<sub>i</sub><sup>n</sup> − λ (F̂<sub>i+1/2</sub> − F̂<sub>i−1/2</sub>),  λ = Δt/Δx,</p>
 
-so the total is conserved by construction. Attention combines six candidate cells, i−2 to i+3. The query describes the interface: the two adjacent states and their fluxes, their mean and jump, λ and the signed local Courant number ν̄ = λ(u<sub>i</sub> + u<sub>i+1</sub>)/2. Keys describe each candidate: its state, flux and local Courant number, a smoothness indicator, its deviation from the interface mean, its position d<sub>j</sub> relative to the face and its alignment value a<sub>j</sub> = d<sub>j</sub> + ν̄, the offset from the departure point of the backward characteristic estimated from the interface mean state. Values carry each candidate's state, flux and local Courant number. Four heads of dimension eight feed an MLP decoder, which also receives the query. The network has 7,585 trained parameters; the same parameters serve every face and step, while the attention weights adapt to the local state.
+so the total is conserved by construction. Attention combines six candidate cells, i−2 to i+3. The query describes the interface: the cell averages on either side of the face and their fluxes, their mean and difference, λ and the signed local Courant number ν̄ = λ(u<sub>i</sub> + u<sub>i+1</sub>)/2. Keys describe each candidate: its state, flux and local Courant number, a smoothness indicator, its deviation from the interface mean, its position d<sub>j</sub> relative to the face and its alignment value a<sub>j</sub> = d<sub>j</sub> + ν̄, the offset from the departure point of the backward characteristic estimated from the interface mean state. Values carry each candidate's state, flux and local Courant number. Four heads of dimension eight feed an MLP decoder, which also receives the query. The network has 7,585 trained parameters; the same parameters serve every face and step, while the attention weights adapt to the local state.
 
 Because the inputs are explicit, the study can both observe and change how surrounding states are aggregated:
 
@@ -91,7 +91,7 @@ The package needs Python 3.10+ and PyTorch 2.14 or later (below 3). Use a matchi
 
 | Paper | Code and data |
 |---|---|
-| Burgers problem, interaction family and exact reference (Sec. 2, Eqs. 1–3, Table I, Appendix A.1) | `reference` in [`study/history/check_history.py`](study/history/check_history.py): exact cell averages from differences of the periodic Hopf–Lax potential at cell edges, stored with each [history](study/history/README.md). (The package's `InviscidBurgers1D.lax_hopf_cell_average` averages the pointwise solution at eight midpoints per cell, the training-target construction of Appendix B.2; it is not the interaction reference.) |
+| Burgers problem, interaction family and exact reference (Sec. 2, Eqs. 1–3, Table I, Appendix A.1) | `reference` in [`study/history/check_history.py`](study/history/check_history.py): exact cell averages from differences of the periodic Lax–Hopf potential at cell edges, stored with each [history](study/history/README.md). (The package's `InviscidBurgers1D.lax_hopf_cell_average` averages the pointwise solution at eight midpoints per cell, the training-target construction of Appendix B.2; it is not the interaction reference.) |
 | Conservative update and transport scale (Sec. 3.1, Eqs. 4–10) | `conservative_update_1d` in [`numerics.py`](src/transport_attention_fv/numerics.py); features in [`models.py`](src/transport_attention_fv/models.py) |
 | Features, attention and decoder (Sec. 3.2, Eqs. 11–19, Fig. 1, Appendix B.1) | `BurgersFaceAttention1D` and `MultiHeadFaceAttention` in [`models.py`](src/transport_attention_fv/models.py); frozen checkpoint [`burgers_1d_frozen_paper.pt`](checkpoints/samples/burgers_1d_frozen_paper.pt) |
 | Training distribution, loss and schedule (Sec. 3.3, Appendix B.2, Eqs. B1–B5, Fig. 7) | Point-sampled top hats of Eq. (B1): `draw` in [`check_benchmarks.py`](study/benchmarks/check_benchmarks.py), which [`check_inputs.py`](study/history/check_inputs.py) uses for Fig. 7 and the 512 diagnostic fields; `gradient_weighted_mse`, `rollout_loss` in [`training.py`](src/transport_attention_fv/training.py). The package's `periodic_top_hats_1d` in [`initial_conditions.py`](src/transport_attention_fv/initial_conditions.py) integrates the top hats over each cell and generates the released 1D datasets used by the controls trained from initialization. |
@@ -110,7 +110,7 @@ The [study guide](study/README.md) lists every figure and table with its files.
 
 **1. Check the stored data against the paper.** `python -I -B study/verify.py` verifies the SHA-256 of all files and runs eight checks. They reapply the published acceptance gates to the 1,296 synthetic and 4,956 reference calibration windows, keeping all 66 rejected rows; recompute the motion, transport, response and numerical-diagnostic statistics from the stored fields, fits and timing records; and compare Tables XVII–XXV at the printed precision. One last-decimal difference is reported: Table XX prints 0.015690 for the full-attention adjacent-state error, and the median recomputed from the stored frames, 0.0156894914…, rounds to 0.015689. Add `--verbose` to print each check's detailed output.
 
-**2. Rerun the frozen model.** After installing the package, `python -I -B study/history/replay.py --all` recomputes all 36 histories (12 interactions × 3 Courant numbers, six arms each) on the CPU in float64 and compares them with the stored states and attention weights. It takes about 15 s; in our run the largest state difference, scaled by max(1, |u|), was 3 × 10⁻¹⁰, and the one stored failure (a zero-context control) failed at the same step. [Refitting the fronts](study/metrology/README.md) from the cell averages is a separate, optional step.
+**2. Rerun the frozen model.** After installing the package, `python -I -B study/history/replay.py --all` recomputes all 36 histories (12 interactions × 3 target Courant numbers, six arms each) on the CPU in float64 and compares them with the stored states and attention weights. It takes about 15 s; in our run the largest state difference, scaled by max(1, |u|), was 3 × 10⁻¹⁰, and the one stored failure (a zero-context control) failed at the same step. [Refitting the fronts](study/metrology/README.md) from the cell averages is a separate, optional step.
 
 **3. Train new models.** Training reads its datasets from `artifacts/production/data/`. Either extract `burgers_1d_data.zip` from the [v0.1.0 release](https://github.com/Jinyoung-Jeong/attention-shock-capturing/releases/tag/v0.1.0) as described in [release assets](docs/RELEASE_ASSETS.md), or generate the data, and then train:
 
@@ -142,9 +142,10 @@ study/                       interaction data and the checks behind the tables a
   verify.py                  file hashes and the eight data checks
 src/transport_attention_fv/  model, equations, finite-volume update and training
 checkpoints/samples/         frozen model of this study and one full-attention control
-configs/, scripts/           data generation, training and the smoke test
+configs/, scripts/           data generation, training, smoke test; asset, environment and source-hash helpers
 data/samples/                a small 1D trajectory for the smoke test
-docs/                        research page, reproduction guide, terminology
+docs/                        research page and overview, reproduction and release-asset guides, terminology
+environment/                 recorded experiment environment and the public dependency set
 tests/                       unit and release tests
 ```
 

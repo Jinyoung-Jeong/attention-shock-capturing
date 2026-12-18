@@ -43,6 +43,6 @@ name, it is given in backticks.
 The Python package is named `transport_attention_fv`. Module and identifier names
 omit historical project names and personal directory labels. Code and file names
 keep the abbreviation `cfl` (for example `target_cfl` and `case9_cfl1.6.npz`);
-each data guide says which quantity a `cfl` field holds. Archived files of the time controls keep their labels A, B
+each data guide says which quantity a `cfl` field holds. Archived files of the time-input controls keep their labels A, B
 and C, defined in [`study/response`](../study/response/README.md). No
 compatibility alias changes the numerical model.

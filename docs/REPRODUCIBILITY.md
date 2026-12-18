@@ -59,7 +59,7 @@ python scripts/train.py --config configs/production/burgers_1d_stencil_mlp.yaml 
 ```
 
 Repeat with seeds 2028 and 2029. Datasets are written below
-`artifacts/production/data/`, the attention models below
-`artifacts/production/runs/` and the MLPs below
+`artifacts/production/data/`, the full-attention and uniform-aggregation models
+below `artifacts/production/runs/` and the MLPs below
 `artifacts/production/control_runs/`. The original model's training seed and
 draws were not recorded, so retraining gives new models, not the frozen one.
