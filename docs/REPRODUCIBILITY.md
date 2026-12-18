@@ -77,20 +77,25 @@ below `artifacts/production/runs/` and the MLPs below
 draws were not recorded, so retraining gives new models, not the frozen one.
 
 Both scripts check existing data against the SHA-256 recorded in their
-manifest; training also checks that the manifest's problem and data settings,
-apart from the folder, match the configuration. Without a manifest, training
-stops unless `--allow-unverified-data` is given, and the run then records that
-its data were not verified. Every checkpoint records the SHA-256 of the
-training and validation data, and the latest checkpoint records the epoch,
-score and SHA-256 of each best checkpoint. An interrupted run therefore resumes
-from `checkpoint_latest.pt`, random-number state included, only with the same
-data and its own best checkpoints; data or runs that were only moved resume as
-before. Training does not start in a folder that holds best checkpoints without
-a latest one, such as released checkpoints. A latest checkpoint written by an
-earlier version holds none of these records: the run resumes on a new random
-sequence derived from its seed and epoch, and its best checkpoints are checked
-only for the run's seed, problem, intervention, configuration and epoch. On a
-GPU, results can also vary with the device and its numerical kernels.
+manifest and that the manifest's problem and data settings, apart from the
+folder, match the configuration. Without a manifest, training stops unless
+`--allow-unverified-data` is given, and the run then records that its data were
+not verified. Every checkpoint records its role (`selection`) and the SHA-256
+of the training and validation data, and the latest checkpoint records the
+epoch, score and SHA-256 of each best checkpoint. A run started with v0.3.2 or
+later therefore resumes from `checkpoint_latest.pt`, random-number state
+included, only with the same data, its own best checkpoints in their places and
+one log row for each completed epoch; data or runs that were only moved resume
+as before. Training does not start in a folder that holds best checkpoints
+without a latest one, such as released checkpoints.
+
+Checkpoints from v0.3.1 restore their saved random states and skipped-iteration
+counts but lack the data and best-checkpoint hashes introduced in v0.3.2: their
+best checkpoints are checked for the run's seed, problem, intervention,
+configuration, epoch and recorded role, and their data against the manifest
+only. Only checkpoints without a saved random state, from versions before
+v0.3.1, start a new sequence derived from the run seed and epoch. On a GPU,
+results can also vary with the device and its numerical kernels.
 
 Tables XX and XXI are checked from the archived records of the control
 rollouts. `study/response/replay_controls.py` rolls the released controls out

@@ -101,6 +101,29 @@ def test_data_generation_checks_every_split_before_generating(tmp_path):
         _script(*run, patch=record_generation)
 
 
+def test_data_generation_reuses_data_that_were_only_moved(tmp_path):
+    config = yaml.safe_load((ROOT / "configs/production/burgers_1d.yaml").read_text(encoding="utf-8"))
+    config["data"]["directory"] = str(tmp_path / "data")
+    config_path = tmp_path / "burgers_1d.yaml"
+    config_path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    generated = []
+
+    def record_generation(names):
+        def generate(problem, split_config, count, seed, path, device):
+            generated.append(path.name)
+            torch.save({"split": path.stem}, path)
+        names["generate_split"] = generate
+
+    _script("generate_data.py", "--config", config_path, "--device", "cpu", patch=record_generation)
+    assert generated == ["train.pt", "validation.pt", "test.pt"]
+    shutil.move(tmp_path / "data", tmp_path / "moved")
+    config["data"]["directory"] = str(tmp_path / "moved")
+    config_path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    before = _hashes(tmp_path / "moved" / "burgers_1d")
+    _script("generate_data.py", "--config", config_path, "--device", "cpu", patch=record_generation)
+    assert len(generated) == 3 and _hashes(tmp_path / "moved" / "burgers_1d") == before
+
+
 # Training ---------------------------------------------------------------------------------
 
 def _write_data(folder: Path, seed: int = 3) -> None:
@@ -357,6 +380,48 @@ def test_a_run_resumes_before_its_first_validation(monkeypatch, tmp_path):
     assert _same_weights(uninterrupted, _train(config, tmp_path, "early"))
 
 
+def test_resume_checks_the_role_recorded_in_each_checkpoint(monkeypatch, tmp_path):
+    config = _tiny_training_setup(tmp_path)
+    _train(config, tmp_path, "finished")
+    run = tmp_path / "finished"
+    shutil.copyfile(run / "checkpoint_latest.pt", tmp_path / "latest.pt")
+    shutil.copyfile(run / "checkpoint_best_large_step.pt", run / "checkpoint_latest.pt")  # a best in the latest slot
+    before = _hashes(run)
+    with pytest.raises(RuntimeError, match="not the run's latest checkpoint"):
+        _train(config, tmp_path, "finished")
+    assert _hashes(run) == before
+
+    _interrupt_after_first_epoch(monkeypatch, config, tmp_path, "legacy")
+    latest = tmp_path / "legacy" / "checkpoint_latest.pt"
+    payload = load_tensor_file(latest, map_location="cpu")
+    for key in ("best_checkpoints", "data_sha256", "data_verified"):
+        del payload[key]  # as written by the previous version, which recorded roles but no hashes
+    torch.save(payload, latest)
+    best = tmp_path / "legacy" / "checkpoint_best_large_step.pt"
+    shutil.copyfile(tmp_path / "legacy" / "checkpoint_best_mixed.pt", best)  # the other best in its place
+    with pytest.raises(RuntimeError, match="is a best_mixed checkpoint"):
+        _train(config, tmp_path, "legacy")
+
+
+def test_the_log_must_hold_every_completed_epoch(monkeypatch, tmp_path):
+    config = _tiny_training_setup(tmp_path)
+    _train(config, tmp_path, "finished")
+    log = tmp_path / "finished" / "training.csv"
+    training._rewrite_log(log, training._log_rows(log)[1:])  # the row of epoch 1 is lost
+    with pytest.raises(RuntimeError, match="one row for each of the epochs 1 to 3"):
+        _train(config, tmp_path, "finished")
+
+    _interrupt_after_first_epoch(monkeypatch, config, tmp_path, "legacy")
+    latest = tmp_path / "legacy" / "checkpoint_latest.pt"
+    payload = load_tensor_file(latest, map_location="cpu")
+    for key in ("best_checkpoints", "data_sha256", "data_verified"):
+        del payload[key]
+    torch.save(payload, latest)
+    log = tmp_path / "legacy" / "training.csv"
+    training._rewrite_log(log, [])  # an earlier version could lose a row; its run is still resumed
+    assert _train(config, tmp_path, "legacy")["epoch"] == 3
+
+
 def test_a_checkpoint_from_earlier_code_still_refuses_another_runs_best(monkeypatch, tmp_path):
     config = _tiny_training_setup(tmp_path)
     training.train(config, tmp_path / "config.yaml", 8, torch.device("cpu"), tmp_path / "other")
@@ -452,3 +517,33 @@ def test_evaluation_publishes_a_complete_new_folder_or_nothing(monkeypatch, tmp_
     metadata = json.loads((output / "metadata.json").read_text(encoding="utf-8"))
     assert metadata["method_label"] == "Inference intervention: uniform weights"
     assert metadata["checkpoint_sha256"] == sha256_file(FROZEN) and metadata["model_config"]["heads"] == 4
+    assert metadata["test_data_sha256"] == sha256_file(tmp_path / "data" / "burgers_1d" / "test.pt")
+    assert metadata["test_data_verified"] is False  # no manifest beside these test data
+
+
+def test_evaluation_records_the_bytes_it_used(monkeypatch, tmp_path):
+    config, config_path = _tiny_evaluation(tmp_path)
+    folder = tmp_path / "data" / "burgers_1d"
+    manifest = {"problem": "burgers_1d", "data_config": dict(config["data"]),
+                "splits": {"test": {"sha256": sha256_file(folder / "test.pt")}}}
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    checkpoint = tmp_path / "weights.pt"
+    shutil.copyfile(FROZEN, checkpoint)
+    original = sha256_file(checkpoint)
+    summarize = evaluation._summarize
+
+    def replace_weights_meanwhile(records):  # another process replaces the file during the evaluation
+        shutil.copyfile(ROOT / "checkpoints/samples/burgers_1d_seed_2027.pt", checkpoint)
+        return summarize(records)
+
+    monkeypatch.setattr(evaluation, "_summarize", replace_weights_meanwhile)
+    evaluate(config, config_path, checkpoint, torch.device("cpu"), tmp_path / "out", include_baselines=False)
+    metadata = json.loads((tmp_path / "out" / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["checkpoint_sha256"] == original != sha256_file(checkpoint)
+    assert metadata["test_data_verified"] is True
+
+    with (folder / "test.pt").open("ab") as handle:
+        handle.write(b"\0")
+    with pytest.raises(RuntimeError, match="does not match"):
+        evaluate(config, config_path, FROZEN, torch.device("cpu"), tmp_path / "refused", include_baselines=False)
+    assert not (tmp_path / "refused").exists()

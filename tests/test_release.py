@@ -95,3 +95,17 @@ def test_release_parts_reassemble_and_reject_corruption(tmp_path):
     result = subprocess.run(command, capture_output=True, text=True)
     assert result.returncode != 0
     assert "SHA-256 mismatch" in result.stderr
+
+
+def test_control_replay_never_replaces_a_file(tmp_path):
+    archive = tmp_path / "reported_checkpoints.zip"
+    archive.write_bytes(b"not read: the output is refused first")
+    existing = tmp_path / "earlier.csv"
+    existing.write_text("earlier results\n", encoding="utf-8")
+    script = str(ROOT / "study/response/replay_controls.py")
+    for output, message in ((archive, "is the input archive"), (existing, "already exists")):
+        before = output.read_bytes()
+        result = subprocess.run([sys.executable, "-I", "-B", script, "--archive", str(archive), "--output", str(output)],
+                                capture_output=True, text=True, check=False)
+        assert result.returncode != 0 and message in result.stderr
+        assert output.read_bytes() == before

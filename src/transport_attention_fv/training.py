@@ -3,7 +3,6 @@ from __future__ import annotations
 import copy
 import csv
 import hashlib
-import json
 import math
 import os
 import random
@@ -15,7 +14,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
-from .data import TrajectoryDataset, check_existing_split
+from .data import TrajectoryDataset, check_data
 from .models import build_model
 from .numerics import conservative_update_1d, conservative_update_2d
 from .utils import (
@@ -212,18 +211,7 @@ def _without_paths(config: dict[str, Any]) -> dict[str, Any]:
 def _data_record(config: dict[str, Any], data_root: Path, allow_unverified: bool) -> dict[str, Any]:
     """SHA-256 of the training and validation files, checked against their data manifest."""
     digests = {split: sha256_file(data_root / f"{split}.pt") for split in DATA_SPLITS}
-    manifest_path = data_root / "manifest.json"
-    if manifest_path.exists():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        generated = manifest.get("data_config")
-        if (manifest.get("problem") != config["problem"] or not isinstance(generated, dict)
-                or _without_paths({"data": generated}) != _without_paths({"data": config["data"]})):
-            raise RuntimeError(
-                f"The data in {data_root} were generated for another problem or data protocol than this "
-                "configuration gives. Generate data for this configuration, or use the configuration of these data."
-            )
-        for split in DATA_SPLITS:
-            check_existing_split(data_root / f"{split}.pt", split, manifest, actual=digests[split])
+    if check_data(config, data_root, digests):
         return {"sha256": digests, "verified": True}
     if not allow_unverified:
         raise RuntimeError(
@@ -296,6 +284,11 @@ def _check_best_checkpoints(
         records[selection] = None
         if candidate is not None:
             payload = load_tensor_file(candidate, map_location="cpu")
+            if payload.get("selection", selection) != selection:  # files of the first version record no role
+                raise RuntimeError(
+                    f"{candidate} is a {payload['selection']} checkpoint, not a {selection} checkpoint. "
+                    "Put the run's own file back, or move the run aside."
+                )
             if _identity(payload) != _identity(resume) or int(payload["epoch"]) > start_epoch:
                 raise RuntimeError(
                     f"{candidate} is not a checkpoint of this run (seed, problem, intervention, configuration "
@@ -311,8 +304,8 @@ def _check_best_checkpoints(
             )
         notes.append(
             "The latest checkpoint comes from an earlier version and records neither its best checkpoints nor "
-            "its data: the best checkpoints were checked for the run's seed, problem, intervention, configuration "
-            "and epoch, and the data against their manifest only."
+            "its data: the best checkpoints were checked for the run's seed, problem, intervention, configuration, "
+            "epoch and, where recorded, role, and the data against their manifest only."
         )
     return records, moves, notes
 
@@ -359,6 +352,11 @@ def train(
     if latest_path.exists():
         # Every check comes before any file of the run is changed.
         resume = load_tensor_file(latest_path, map_location=device)
+        if resume.get("selection", "latest") != "latest":  # the first version recorded no role
+            raise RuntimeError(
+                f"{latest_path} holds a {resume['selection']} checkpoint, not the run's latest checkpoint. "
+                "Put the run's own checkpoint_latest.pt back, or move the run aside."
+            )
         if (resume.get("seed") != seed or resume.get("problem") != problem
                 or resume.get("training_intervention", "learned") != intervention):
             raise ValueError(f"Checkpoint identity mismatch: {latest_path}")
@@ -378,6 +376,11 @@ def train(
         rows = _log_rows(log_path)
         logged = [row for row in rows if int(row["epoch"]) <= start_epoch]
         records, moves, notes = _check_best_checkpoints(best_paths, resume, start_epoch, logged)
+        if [int(row["epoch"]) for row in logged] != list(range(1, start_epoch + 1)):
+            message = f"{log_path} does not hold exactly one row for each of the epochs 1 to {start_epoch}"
+            if resume.get("best_checkpoints") is not None:  # a run of this version writes every row
+                raise RuntimeError(message + ". Restore it, or move the run aside and train it again.")
+            notes.append(message + "; the log of a run started by an earlier version is kept as it is.")
         if start_epoch >= epochs:
             missing = [] if records["best_large_step"] is not None else [best_paths["best_large_step"].name]
             if not logged or int(logged[-1]["epoch"]) != start_epoch:

@@ -193,6 +193,34 @@ def controls():
     verify_table("XXII", t22)
 
 
+def replay_records():
+    """controls/replays.csv: the archived final errors and three CPU replays of the 324 control trajectories."""
+    archived = {(r["case"], r["cfl"], r["seed"], r["variant"]): r["final_L1_over_A"]
+                for r in load("controls/physics_rollout_metrics")}
+    rows = load("controls/replays")
+    keys = [(r["case"], r["target_cfl"], r["seed"], r["variant"]) for r in rows]
+    check(len(keys) == len(set(keys)) == 324 and set(keys) == set(archived), "Replays cover each trajectory once")
+    check(all(r["archived"] == archived[k] for r, k in zip(rows, keys)), "Replays keep the archived errors")
+    settings = ("mkl_avx512", "mkl_avx2", "mkl_compatible")
+    gap = {(s, k): abs(float(r[s]) - float(r["archived"])) / float(r["archived"])
+           for s in settings for r, k in zip(rows, keys)}
+    for label in ("full", "uniform"):
+        check(max(v for (s, k), v in gap.items() if k[3] == label) < 6e-5, f"Replays of {label}")
+    above = [sum(any(gap[s, k] > 0.01 for s in settings) for k in keys if k[3] == "mlp" and k[1] == c)
+             for c in COURANT]
+    largest = max(v for (s, k), v in gap.items() if k[3] == "mlp")
+    check(above == [34, 22, 4] and round(largest, 2) == 0.22, "Spread of the MLP replays")
+    medians = [np.median([float(r[s]) for r, k in zip(rows, keys) if k[1:] == ("1.6", "2029", "mlp")])
+               for s in settings]
+    check([f"{m:.6f}" for m in medians] == ["0.015582", "0.015662", "0.015598"], "Seed-2029 MLP medians")
+    for s in settings:
+        for condition in group(rows, "case", "target_cfl", "seed").values():
+            errors = {r["variant"]: float(r[s]) for r in condition}
+            check(errors["full"] < min(errors["uniform"], errors["mlp"]), f"Full lowest, {s}")
+    print("Replays: 324 trajectories; MLP above 1% in at least one setting 34/22/4 (largest 22%); "
+          "seed-2029 MLP medians 0.015582-0.015662; Full lowest in 108/108 in each setting")
+
+
 def motion(rows):
     series = sorted(rows, key=lambda row: float(row["time"]))
     check(all(r["accepted"] == "True" for r in series), "State acceptance")
@@ -283,6 +311,7 @@ def main():
     time_controls()
     response_profiles()
     controls()
+    replay_records()
 
 
 if __name__ == "__main__":
