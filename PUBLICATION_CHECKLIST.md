@@ -1,8 +1,8 @@
 # Publication checklist
 
-The list covers release v0.2.0 of the [study data and code](study/README.md). Passing these checks does not replace reproduction by an outside user.
+The list covers release v0.3.0 of the [study data and code](study/README.md). Passing these checks does not replace reproduction by an outside user.
 
-## Release v0.2.0
+## Release v0.3.0
 
 - [x] Run `python -I -B study/verify.py`: SHA-256 of every file and the eight data checks (one documented last-decimal note, Table XX).
 - [x] Run `python -I -B study/history/replay.py --all` on the CPU: 36 histories with identical failure masks.
